@@ -7,7 +7,7 @@
 //   'done'  → Fertig-Bildschirm mit Beispielsatz
 
 import { getState, update, subscribe, setGlyph, getGlyph } from '../state.js';
-import { CHAR_SETS, buildSteps, describeChar, setForChar, SAMPLE_TEXT } from '../charsets.js';
+import { CHAR_SETS, buildSteps, describeChar, setForChar, canDraw, addCustomChars, SAMPLE_TEXT } from '../charsets.js';
 import { GlyphEditor, drawThumb } from '../editor.js';
 import { STYLES, layoutDocument } from '../layout.js';
 import { parseChatText } from '../markdown.js';
@@ -158,7 +158,7 @@ export function createFontView(app) {
     }
 
     const paintSummary = () => {
-      const count = CHAR_SETS.filter((s) => s.required || draft.sets[s.id]).reduce((n, s) => n + [...s.chars].length, 0);
+      const count = CHAR_SETS.filter((s) => s.required || draft.sets[s.id]).reduce((n, s) => n + [...s.chars].length, 0) + [...(f.custom ?? '')].length;
       const total = count * draft.variants;
       const minutes = Math.max(1, Math.round((total * SECONDS_PER_DRAWING) / 60));
       el.querySelector('.summary').innerHTML =
@@ -356,7 +356,15 @@ export function createFontView(app) {
       renderDraw(steps.findIndex((s) => s.ch === ch));
       return;
     }
-    toast(`„${ch}“ kann man (noch) nicht zeichnen.`, 'error');
+    if (canDraw(ch)) {
+      // Steht in keinem Set → als eigenes Zeichen aufnehmen und hinspringen
+      update({ font: { ...font(), configured: true, custom: addCustomChars(font(), ch) } });
+      toast(`„${ch}“ ist jetzt ein eigenes Zeichen.`, 'success');
+      refreshSteps();
+      renderDraw(steps.findIndex((s) => s.ch === ch));
+      return;
+    }
+    toast(`„${ch}“ kann man nicht zeichnen.`, 'error');
   }
 
   // ════════════════════════════════════════════════════════

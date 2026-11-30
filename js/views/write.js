@@ -12,7 +12,7 @@ import { createPdf } from '../pdf.js';
 import { strokesToPng, copyImage, shareOrDownload, fileName } from '../export.js';
 import { textKey, remapEdits, hasEdits } from '../edits.js';
 import { isPenSeen } from '../editor.js';
-import { setForChar } from '../charsets.js';
+import { canDraw } from '../charsets.js';
 import { icon } from '../icons.js';
 import { toast, confirmDialog, showGoodnotesTip, segmented, toggle, slider, de, esc } from '../ui.js';
 
@@ -266,8 +266,8 @@ export function createWriteView(app) {
   // ── Hinweis: fehlende Zeichen ────────────────────────────
   function renderMissing(chars) {
     const banner = $('.missing-banner');
-    const drawable = chars.filter((c) => setForChar(c));
-    const unsupported = chars.filter((c) => !setForChar(c));
+    const drawable = chars.filter(canDraw);
+    const unsupported = chars.filter((c) => !canDraw(c));
     if (!chars.length) {
       banner.hidden = true;
       return;
@@ -498,7 +498,7 @@ export function createWriteView(app) {
       for (let i = w0; i <= w1; i++) if (!edits.erased[i]) return false;
       return true;
     })();
-    const canRedraw = glyph.gch && setForChar(glyph.gch);
+    const canRedraw = glyph.gch && canDraw(glyph.gch);
 
     menuEl.innerHTML = `
       ${allErased ? '' : `<button role="menuitem" data-act="wm-reroll">${icon('dice')}<span>Neu würfeln</span></button>`}

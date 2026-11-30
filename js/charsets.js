@@ -21,13 +21,25 @@ export const CHAR_SETS = [
     id: 'math',
     name: 'Mathe-Zeichen',
     required: false,
-    chars: '+=×÷%<>≈²³√π',
+    chars: '+=×÷%<>≈²³√π°^±≠≤≥·',
   },
   {
     id: 'special',
     name: 'Sonderzeichen',
     required: false,
     chars: '@#&€$*§→•',
+  },
+  {
+    id: 'brackets',
+    name: 'Klammern & Striche',
+    required: false,
+    chars: '[]{}|\\_~',
+  },
+  {
+    id: 'arrows',
+    name: 'Pfeile',
+    required: false,
+    chars: '←↑↓⇒',
   },
 ];
 
@@ -41,7 +53,13 @@ const CHAR_NAMES = {
   '>': 'Größer als', '≈': 'Ungefähr', '²': 'Hoch 2', '³': 'Hoch 3',
   '√': 'Wurzel', 'π': 'Pi', '@': 'At-Zeichen', '#': 'Raute',
   '&': 'Und-Zeichen', '€': 'Euro', '$': 'Dollar', '*': 'Sternchen',
-  '§': 'Paragraf', '→': 'Pfeil', '•': 'Aufzählungspunkt', 'ß': 'Eszett',
+  '§': 'Paragraf', '→': 'Pfeil nach rechts', '•': 'Aufzählungspunkt', 'ß': 'Eszett',
+  '[': 'Eckige Klammer auf', ']': 'Eckige Klammer zu',
+  '{': 'Geschweifte Klammer auf', '}': 'Geschweifte Klammer zu',
+  '|': 'Senkrechter Strich', '\\': 'Rückstrich', '_': 'Unterstrich', '~': 'Tilde',
+  '°': 'Grad', '^': 'Dach (hoch)', '±': 'Plus-Minus', '≠': 'Ungleich',
+  '≤': 'Kleiner oder gleich', '≥': 'Größer oder gleich', '·': 'Malpunkt',
+  '←': 'Pfeil nach links', '↑': 'Pfeil nach oben', '↓': 'Pfeil nach unten', '⇒': 'Folgepfeil',
 };
 
 // Kleine Tipps, WO im Zeichenfeld das Zeichen hingehört
@@ -60,6 +78,14 @@ const CHAR_HINTS = {
   '+': 'Ungefähr in Höhe der Kleinbuchstaben.',
   '=': 'Ungefähr in Höhe der Kleinbuchstaben.',
   '→': 'Ungefähr auf Mittelhöhe.',
+  '←': 'Ungefähr auf Mittelhöhe.',
+  '⇒': 'Ungefähr auf Mittelhöhe.',
+  '|': 'Gerader Strich von der Oberlinie bis knapp unter die Grundlinie.',
+  '_': 'Flacher Strich direkt auf der Grundlinie.',
+  '~': 'Kleine Welle auf Mittelhöhe.',
+  '°': 'Kleiner Kreis oben an der Oberlinie.',
+  '^': 'Kleines Dach oben an der Oberlinie.',
+  '·': 'Kleiner Punkt auf Mittelhöhe.',
 };
 
 export function isLetter(ch) {
@@ -84,11 +110,24 @@ export function describeChar(ch) {
   return { title, hint: hint ?? '' };
 }
 
-/** Alle Zeichen, die laut Einrichtung gezeichnet werden sollen */
+/** Kann man dieses Zeichen überhaupt zeichnen? (Leerzeichen, unsichtbare Steuerzeichen und Akzent-Zusätze nicht) */
+export function canDraw(ch) {
+  return [...ch].length === 1 && !/[\s\p{C}\p{M}]/u.test(ch);
+}
+
+/** Alle Zeichen, die laut Einrichtung gezeichnet werden sollen (Sets + eigene Zeichen, nichts doppelt) */
 export function enabledChars(font) {
-  return CHAR_SETS
+  const fromSets = CHAR_SETS
     .filter((set) => set.required || font.sets?.[set.id])
     .flatMap((set) => [...set.chars]);
+  return [...new Set([...fromSets, ...(font.custom ?? '')])];
+}
+
+/** Eigene Zeichen ergänzen: nimmt nur zeichenbare, neue Zeichen auf und gibt die neue Liste zurück */
+export function addCustomChars(font, text) {
+  const have = new Set([...CHAR_SETS.flatMap((set) => [...set.chars]), ...(font.custom ?? '')]);
+  const fresh = [...new Set(text)].filter((ch) => canDraw(ch) && !have.has(ch));
+  return (font.custom ?? '') + fresh.join('');
 }
 
 /**

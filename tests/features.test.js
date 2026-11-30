@@ -250,3 +250,21 @@ test('Natürlichkeit: Zeilenanfänge wackeln leicht, bleiben aber im Rand', () =
   const maxX = Math.max(...lay(text, { jitter: 1 }).pages[0].glyphs.map((g) => g.x1));
   assert.ok(maxX <= geo.width - geo.margin.right + 0.01, 'rechts nie über den Rand');
 });
+
+// ── Sonderzeichen & eigene Zeichen ───────────────────────────
+import { CHAR_SETS, enabledChars, canDraw, addCustomChars } from '../js/charsets.js';
+
+test('Neue Sets: Klammern, Striche, Pfeile und mehr Mathe – kein Zeichen doppelt', () => {
+  const all = CHAR_SETS.flatMap((s) => [...s.chars]);
+  for (const ch of '[]{}|\\_~°^±≠≤≥·←↑↓⇒') assert.ok(all.includes(ch), `„${ch}“ fehlt`);
+  assert.equal(new Set(all).size, all.length);
+});
+
+test('Eigene Zeichen: nur neue, zeichenbare Zeichen – und sie landen in den Schritten', () => {
+  const font = { sets: {}, custom: '∑' };
+  assert.equal(addCustomChars(font, '∑ a∞\n✓∞'), '∑∞✓'); // Leerzeichen, a (im Set) und Doppelte fallen raus
+  assert.ok(enabledChars({ sets: {}, custom: '∑a' }).includes('∑'));
+  assert.equal(enabledChars({ sets: {}, custom: 'a' }).filter((c) => c === 'a').length, 1);
+  assert.ok(canDraw('∑') && canDraw('😀'));
+  assert.ok(!canDraw(' ') && !canDraw('‍') && !canDraw('́'));
+});

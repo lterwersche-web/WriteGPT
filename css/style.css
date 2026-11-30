@@ -378,6 +378,29 @@ label.btn {
   letter-spacing: 0;
 }
 
+/* Eigenes Zeichen als antippbarer Chip (× = entfernen) */
+.custom-chars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.chip-del {
+  border: 0;
+  gap: 6px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.chip-del i {
+  font-style: normal;
+  color: var(--text-2);
+}
+
 .chip-soft {
   background: var(--accent-soft);
   color: var(--accent);

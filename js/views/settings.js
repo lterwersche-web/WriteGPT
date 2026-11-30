@@ -6,7 +6,7 @@ import {
   getState, update, subscribe, exportBackup, importBackup, resetFont,
   allFonts, createFont, switchFont, renameFont, deleteFont,
 } from '../state.js';
-import { CHAR_SETS, buildSteps } from '../charsets.js';
+import { CHAR_SETS, buildSteps, addCustomChars } from '../charsets.js';
 import { STYLES } from '../layout.js';
 import { shareOrDownload } from '../export.js';
 import { icon } from '../icons.js';
@@ -149,6 +149,18 @@ export function createSettingsView(app) {
       row.append(toggle(!!font.sets[set.id], (v) => setFont({ sets: { ...getState().font.sets, [set.id]: v } }), set.name));
       sets.append(row);
     }
+    // Eigene Zeichen: alles, was in keinem Set steht. Antippen entfernt das Zeichen wieder aus der Liste.
+    const custom = [...(font.custom ?? '')];
+    const customRow = document.createElement('div');
+    customRow.className = 'row';
+    customRow.innerHTML = `
+      <div class="row-text"><strong>Eigene Zeichen</strong>
+        ${custom.length
+          ? `<span class="custom-chars">${custom.map((ch, i) => `<button class="chip chip-del" data-act="custom-del" data-id="${i}" aria-label="${esc(ch)} entfernen">${esc(ch)}<i>×</i></button>`).join('')}</span>`
+          : '<span>Fehlt dir ein Zeichen? Füg es hier hinzu und zeichne es.</span>'}
+      </div>
+      <button class="btn btn-sm" data-act="custom-add">${icon('plus')}<span>Hinzufügen</span></button>`;
+    sets.append(customRow);
 
     el.querySelector('input[type="file"]').addEventListener('change', async (e) => {
       const file = e.target.files[0];
@@ -175,6 +187,18 @@ export function createSettingsView(app) {
     const id = btn.dataset.id;
     if (act === 'font') app.navigate('schrift');
     else if (act === 'onboarding') showOnboarding();
+    else if (act === 'custom-add') {
+      const text = await promptDialog({ title: 'Eigene Zeichen', message: 'Tippe die Zeichen ein, die dir fehlen. Danach kannst du sie zeichnen.', placeholder: 'z.B. ∑ ∞ ✓', confirm: 'Hinzufügen' });
+      if (!text) return;
+      const font = getState().font;
+      const next = addCustomChars(font, text);
+      if (next === (font.custom ?? '')) return toast('Diese Zeichen gibt es schon.', 'info');
+      setFont({ custom: next });
+      toast('Hinzugefügt – jetzt unter „Meine Schrift“ zeichnen.', 'success');
+    } else if (act === 'custom-del') {
+      // Nur aus der Zeichen-Liste nehmen – eine fertige Zeichnung bleibt gespeichert
+      setFont({ custom: [...getState().font.custom].filter((_, i) => i !== Number(id)).join('') });
+    }
     else if (act === 'font-new') {
       const name = await promptDialog({ title: 'Neue Schrift', message: 'Wie soll die Schrift heißen?', placeholder: 'z.B. Schreibschrift', confirm: 'Anlegen' });
       if (!name) return;

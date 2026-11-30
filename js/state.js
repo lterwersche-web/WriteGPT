@@ -48,7 +48,8 @@ export const DEFAULT_FONT = {
   configured: false, // Einrichtung abgeschlossen?
   style: 'print', // print | semi | cursive
   variants: 3, // Wie oft wird jedes Zeichen gezeichnet?
-  sets: { math: false, special: false }, // optionale Zeichen
+  sets: { math: false, special: false, brackets: false, arrows: false }, // optionale Zeichen
+  custom: '', // eigene Zeichen, die in keinem Set stehen (z.B. '∑∞')
   autoFix: true, // Buchstaben automatisch auf Grundlinie & Größe angleichen
   glyphs: {}, // { 'a': [variante1, variante2, …] }
 };

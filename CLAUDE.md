@@ -10,7 +10,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - Reines HTML, CSS und JavaScript (ES-Module). **Kein Framework, kein Build-Schritt, keine Abhängigkeiten.**
 - Daten liegen im Browser (`localStorage`, Schlüssel `writegpt:v1`), Service Worker (`sw.js`) für Offline.
 - Lokal starten: `npm start` → http://localhost:8080 (braucht Node.js)
-- Tests: `npm test` (Node-Testrunner, aktuell 72 Tests in `tests/`)
+- Tests: `npm test` (Node-Testrunner, aktuell 74 Tests in `tests/`)
 - Hosting: GitHub Pages (Settings → Pages → Zweig `claude/bold-faraday-15484t`, Ordner `/ (root)`). `.nojekyll` nicht löschen.
 - Code liegt auf GitHub: `lterwersche-web/WriteGPT`, Zweig `claude/bold-faraday-15484t` (Remote `origin`).
 
@@ -83,5 +83,8 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
   (nie über den linken Rand; rechts ist dafür `wobbleRoom` reserviert), jedes Wort sitzt minimal höher/tiefer.
 - **Vorschau-Umschalter** (Knopf über der Vorschau, `ui.previewZoom`): „Ganze Seite“ ↔ „Groß“ (volle Breite, scrollen).
   Wird ausgeblendet, wenn beides gleich aussähe (z.B. Handy).
+- **Zeichen:** optionale Sets Mathe, Sonderzeichen, Klammern & Striche (`[]{}|\_~`), Pfeile. Dazu **eigene Zeichen**
+  (`font.custom`, String): in den Einstellungen hinzufügen oder über den Hinweis „Zeichen fehlt“ → „Jetzt zeichnen“.
+  `canDraw(ch)` entscheidet, was zeichenbar ist (alles außer Leer-/Steuerzeichen und Akzent-Zusätzen).
 - Offen: Goodnotes „Liniert schmal“, „Gepunktet“ und Größe A4 sind NICHT ausgemessen (PDFs fehlen) – nicht raten.
 - Offen: Kopiertes Bild in Goodnotes unscharf – Auflösung auf 24 px/mm erhöht, Bestätigung auf dem iPad fehlt.
