@@ -124,7 +124,7 @@ async function deflate(bytes) {
  * Baut das PDF.
  * layout = Ergebnis von layoutDocument(), pen = Stift-Einstellungen
  */
-export async function createPdf(layout, pen, { paper = true, title = 'WriteGPT' } = {}) {
+export async function createPdf(layout, pen, { paper = true, title = 'Notiz' } = {}) {
   const enc = new TextEncoder();
   const { geo } = layout;
   const W = num(geo.width * MM_TO_PT);
@@ -136,7 +136,7 @@ export async function createPdf(layout, pen, { paper = true, title = 'WriteGPT' 
 
   const catalogId = add(null);
   const pagesId = add(null);
-  const infoId = add([enc.encode(`<< /Title (${title}) /Producer (WriteGPT) >>`)]);
+  const infoId = add([enc.encode(`<< /Title (${title}) >>`)]);
 
   // Grafik-Zustand für den durchscheinenden Textmarker
   const markerGsId = add([enc.encode(`<< /Type /ExtGState /CA ${MARKER_ALPHA} /ca ${MARKER_ALPHA} >>`)]);

@@ -85,9 +85,9 @@ export function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/** Dateiname mit Datum, z.B. "WriteGPT 2026-11-05.pdf" */
+/** Neutraler Dateiname mit Datum, z.B. "Notiz 2026-11-05.pdf" (ohne App-Namen) */
 export function fileName(ext, suffix = '') {
   const d = new Date();
   const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  return `WriteGPT ${date}${suffix}.${ext}`;
+  return `Notiz ${date}${suffix}.${ext}`;
 }
