@@ -191,5 +191,5 @@ Automatische Tests (Node, `tests/`):
 Im Browser (iPad quer/hoch, Handy, Dark Mode): Regler-Wirkung sichtbar, Zeichnen ohne Vorlage,
 5 Mini-Bilder. Die Prüfskripte dafür liegen nicht im Repo, sondern im Sitzungs-Ordner
 (`scratchpad/tools/suite.cjs`, `eraser.cjs`, `v12.cjs`, `chars.cjs`; Playwright ist in der Umgebung
-vorinstalliert) und müssen ohne Fehler durchlaufen. `eraser.cjs` und `v12.cjs` prüfen den Vorlage-Knopf
-und werden an dessen Wegfall angepasst.
+vorinstalliert) und müssen ohne Fehler durchlaufen. `v12.cjs` prüft den Vorlage-Knopf und wird an
+dessen Wegfall angepasst.
