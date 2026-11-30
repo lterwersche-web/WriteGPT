@@ -14,6 +14,7 @@
 import { hash, rng, rangeFn } from './random.js';
 import { glyphMetrics, getVariants, resolveChar, fixVariant } from './glyphs.js';
 import { isLetter } from './charsets.js';
+import { deformGlyph, smoothNoise } from './variation.js';
 
 // Ausgemessen an leeren Seiten, die aus Goodnotes als PDF exportiert wurden
 // (Größe "Goodnotes-Standard"). PDF rechnet in Punkt: 1 pt = 25,4/72 mm.
@@ -193,12 +194,20 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
   const right = areaRight - wobbleRoom; // hier wird wirklich umgebrochen
   const align = pen.align ?? 'left';
   const lh = pen.lineHeight;
+  // Variation = wie stark sich die FORM gleicher Buchstaben unterscheidet (fehlt der Wert oder ist er kaputt: 50 %)
+  const vari = typeof pen.variation === 'number' && pen.variation >= 0 ? Math.min(pen.variation, 1) : 0.5;
+  // Unruhe (jit) = wie unruhig die Schrift SITZT. Obergrenze, damit jede Zeile auf ihrer Linie bleibt:
+  // Alle Höhen-Verschiebungen zusammen dürfen höchstens B ausmachen (Anteile: Buchstabe 0,45 · Wort 0,1 ·
+  // Zeilen-Versatz 0,1 · schiefe Zeile 0,35).
+  const B = 0.2 * lh;
   const total = pageLines(pen);
   // Beim Kopieren (continuous) zählt nur die Breite – das Bild wird eh zugeschnitten
   const first = continuous ? 0 : clamp(pen.startLine || 0, 0, total - 1);
   const maxLines = continuous ? Infinity : pen.lineCount > 0 ? Math.min(total, first + pen.lineCount) : total;
   const style = STYLES[font.style] ?? STYLES.print;
   const seed = pen.seed >>> 0;
+  // Langsame Drift: je ein eigenes weiches Rauschen für Höhe, Neigung und Größe
+  const driftSeeds = [hash(seed, 0xa1), hash(seed, 0xa2), hash(seed, 0xa3)];
   const erased = edits?.erased ?? {};
   const reroll = edits?.reroll ?? {};
   const autoFix = font.autoFix !== false;
@@ -287,7 +296,12 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
         }
         lastVariant.set(piece.ch, vi);
         const raw = variants[vi];
-        const g = glyphMetrics(autoFix ? fixVariant(font, piece.ch, raw) : raw);
+        const fixed = autoFix ? fixVariant(font, piece.ch, raw) : raw;
+        const g = glyphMetrics(fixed);
+        // Form verändern – mit eigenem Zufall, damit die Varianten-Wahl oben davon unberührt bleibt
+        const def = deformGlyph(g.strokes, rangeFn(rng(hash(seed, c.idx, pi, reroll[c.idx] ?? 0, 0x5e))), vari);
+        // Drift: Nachbar-Buchstaben hängen zusammen, weil das Rauschen der Zeichen-Nummer folgt
+        const drift = (k, len) => smoothNoise(driftSeeds[k], c.idx / len);
         if (pi === 0) {
           rec.gch = piece.ch;
           rec.variant = font.glyphs[piece.ch]?.indexOf(raw) ?? vi;
@@ -297,23 +311,27 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
         const sub = (c.sub || piece.sub) && !sup;
         const sizeL = sizeH * (piece.scale ?? 1) * (sup || sub ? 0.62 : 1);
 
-        // Natürliche Schwankungen: Größe, Neigung, Höhe
-        const s = sizeL * (1 + jit * R(-0.05, 0.05));
-        const rot = (jit * R(-2.5, 2.5) * Math.PI) / 180;
+        // Unruhe: Größe, Drehung, Neigung und Höhe – jeweils langsame Drift + eigenes Wackeln
+        const s = sizeL * (1 + jit * (0.1 * drift(2, 18) + R(-0.05, 0.05)));
+        const rot = (jit * R(-3, 3) * Math.PI) / 180;
+        const lean = jit * 0.11 * drift(1, 22); // Schräglage (etwa ±6°)
+        // Eigenheit der Zeichnung: Was Auto-Fix zurechtgerückt hat, kommt bei Unruhe teilweise zurück (max. 0,06)
+        const keep = clamp(-(fixed.dy ?? 0), -0.06, 0.06) * sizeL;
+        const wob = jit * ((0.13 * drift(0, 14) + R(-0.04, 0.04)) * sizeH + keep);
         const dy =
-          jit * R(-0.035, 0.035) * sizeH +
+          clamp(wob, -0.45 * B, 0.45 * B) +
           (piece.dy ?? 0) * sizeH +
           (sup ? -0.42 * sizeH : sub ? 0.2 * sizeH : 0);
 
         const cos = Math.cos(rot), sin = Math.sin(rot);
         const pivot = (g.minX + g.maxX) / 2;
         const tf = (x, y) => {
-          const px = x - pivot;
+          const px = x - pivot - lean * y; // y ist über der Grundlinie negativ → oben kippt der Buchstabe
           return [(px * cos - y * sin) * s, (px * sin + y * cos) * s + dy];
         };
         const rotDir = (d) => [d[0] * cos - d[1] * sin, d[0] * sin + d[1] * cos];
 
-        const strokes = g.strokes.map((st) => {
+        const strokes = def.strokes.map((st) => {
           const o = new Array(st.length);
           for (let i = 0; i < st.length; i += 2) {
             const [x, y] = tf(st[i], st[i + 1]);
@@ -332,8 +350,9 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
         }
 
         const letter = isLetter(piece.ch) && !sup && !sub;
-        const entry = g.entry && tf(...g.entry);
-        const exit = g.exit && tf(...g.exit);
+        // Anfangs- und Endpunkt machen die Verformung mit, sonst träfe der Verbindungsstrich daneben
+        const entry = g.entry && tf(...def.map(g.entryStroke, ...g.entry));
+        const exit = g.exit && tf(...def.map(g.exitStroke, ...g.exit));
         const canEnter = style.connect && letter && g.entryOk;
         const canExit = style.connect && letter && g.exitOk;
 
@@ -372,7 +391,7 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
         }
 
         const maxX = tMax + offset;
-        cursor = maxX + (style.spacing + pen.letterSpacing + jit * R(-0.03, 0.03)) * sizeL;
+        cursor = maxX + (style.spacing + pen.letterSpacing + jit * R(-0.05, 0.05)) * sizeL;
         out.width = Math.max(out.width, maxX);
         prev = {
           canExit,
@@ -407,8 +426,8 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
     const baseY = margin.top + (lineNo + 1) * lh;
     const R = rangeFn(rng(hash(seed, 0x51, lineCounter++)));
     // Ganze Zeile minimal schief + leicht verschoben (wie echt)
-    const slope = jit * R(-0.0045, 0.0045);
-    const lift = jit * R(-0.04, 0.04) * pen.size;
+    const slope = (jit * R(-1, 1) * 0.35 * B) / Math.max(right - left, 1); // am Zeilenende höchstens 0,35 · B daneben
+    const lift = clamp(jit * R(-0.05, 0.05) * pen.size, -0.1 * B, 0.1 * B);
     // Zeilenanfang: kleines Wackeln + langsames Wandern nach rechts (nie über den linken Rand hinaus)
     const nudge = jit * pen.size * (R(0, 0.1) + page.drift * (((lineNo - first) % total) / total));
     const map = (x, y) => [x + nudge, baseY + y + lift + slope * (x - left)];
@@ -611,8 +630,9 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
       const chars = all.filter((c) => erased[c.idx] !== 'close');
       if (!chars.length) continue;
       const R = rangeFn(rng(hash(seed, 0x77, chars[0].idx)));
-      const gap = (pen.wordSpacing + jit * R(-0.06, 0.06)) * sizeH;
-      const dy = jit * R(-0.03, 0.03) * sizeH; // jedes Wort sitzt minimal höher oder tiefer
+      // Wortlücken schwanken – eher weiter als enger, damit zwei Wörter nie wie eines aussehen
+      const gap = pen.wordSpacing * (1 + jit * R(-0.1, 0.35)) * sizeH;
+      const dy = clamp(jit * R(-0.03, 0.03) * sizeH, -0.1 * B, 0.1 * B); // jedes Wort sitzt minimal höher oder tiefer
       let word = layoutWord(chars, sizeH, w0, w1, color);
 
       // Passt nicht mehr in die Zeile → neue Zeile

@@ -11,12 +11,26 @@
 
 import { hash } from './random.js';
 
+/**
+ * Zufallswert −1…1 für eine ganze Stelle i. hash() allein zählt bei i, i+1, i+2 … fast gleichmäßig hoch –
+ * deshalb werden die Bits hier noch einmal kräftig durchgemischt (Standard-Mischer "fmix32").
+ */
+function lattice(seed, i) {
+  let h = hash(seed, i + 100000); // +100000: auch links von 0 saubere Zahlen
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return (h >>> 0) / 2147483648 - 1;
+}
+
 /** Weiches Rauschen: gleiche Stelle → gleicher Wert, Nachbarn ähnlich. Ergebnis zwischen −1 und 1. */
 export function smoothNoise(seed, t) {
   const i = Math.floor(t);
   const f = t - i;
-  const a = hash(seed, i + 100000) / 2147483648 - 1; // +100000: auch links von 0 saubere Zahlen
-  const b = hash(seed, i + 100001) / 2147483648 - 1;
+  const a = lattice(seed, i);
+  const b = lattice(seed, i + 1);
   return a + (b - a) * f * f * (3 - 2 * f); // weich überblenden statt Knick
 }
 

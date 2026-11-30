@@ -24,7 +24,8 @@ export const DEFAULT_PEN = {
   align: 'left', // Ausrichtung: left | center | right | justify (Blocksatz)
   letterSpacing: 0, // zusätzlicher Buchstabenabstand (in Einheiten)
   wordSpacing: 0.55, // Wortabstand (in Einheiten)
-  jitter: 0.6, // Natürlichkeit 0…1
+  variation: 0.5, // Variation: wie stark sich die FORM gleicher Buchstaben unterscheidet (0 = exakt wie gezeichnet)
+  jitter: 0.5, // Unruhe: wie unruhig die Schrift auf der Zeile SITZT (Höhe, Neigung, Größe, Abstände)
   paper: 'lined', // blank | lined | grid | dots
   paperMargin: false, // rote Randlinie wie im Schulheft
   format: 'GN', // GN (Goodnotes-Standard) | A4 | A5 | A6 (Karteikarte) | Letter

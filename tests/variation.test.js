@@ -77,3 +77,13 @@ test('smoothNoise: zwischen −1 und 1, Nachbarn ähnlich, wiederholbar', () => 
   assert.equal(smoothNoise(42, 3.7), smoothNoise(42, 3.7));
   assert.notEqual(smoothNoise(42, 3.7), smoothNoise(43, 3.7));
 });
+
+test('smoothNoise: Stützwerte sind breit gestreut und hängen nicht zusammen (kein langsames Hochzählen)', () => {
+  const v = Array.from({ length: 600 }, (_, i) => smoothNoise(7, i));
+  const m = v.reduce((a, b) => a + b) / v.length;
+  const varc = v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length;
+  let cov = 0;
+  for (let i = 1; i < v.length; i++) cov += (v[i] - m) * (v[i - 1] - m);
+  assert.ok(Math.sqrt(varc) > 0.5, `Streuung ${Math.sqrt(varc)}`);
+  assert.ok(Math.abs(cov / (v.length - 1) / varc) < 0.15, `Nachbarn hängen zusammen: ${cov / (v.length - 1) / varc}`);
+});

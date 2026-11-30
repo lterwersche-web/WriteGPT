@@ -39,6 +39,7 @@ export const PEN = {
   letterSpacing: 0,
   wordSpacing: 0.55,
   jitter: 0.6,
+  variation: 0, // Form bleibt exakt wie gezeichnet – Tests zur Variation schalten sie selbst an
   paper: 'lined',
   format: 'A4',
   paperInPdf: true,

@@ -135,7 +135,7 @@ export function glyphMetrics(variant) {
   // (So wird der Querstrich beim t nicht als Ende genommen.)
   const isMain = (i) => !isTiny(i) && lengths[i] >= longest * 0.5;
 
-  let entry = null, entryDir = null, exit = null, exitDir = null;
+  let entry = null, entryDir = null, exit = null, exitDir = null, exitStroke = -1;
   const first = strokes.findIndex((_, i) => !isTiny(i));
   if (first >= 0) {
     const s = strokes[first];
@@ -147,6 +147,7 @@ export function glyphMetrics(variant) {
     const s = strokes[i];
     exit = [s[s.length - 2], s[s.length - 1]];
     exitDir = direction(s, true);
+    exitStroke = i;
     break;
   }
 
@@ -156,7 +157,8 @@ export function glyphMetrics(variant) {
   const entryOk = !!entry && entry[0] - minX <= w * 0.25 + 0.04;
   const exitOk = !!exit && maxX - exit[0] <= w * 0.25 + 0.04;
 
-  m = { strokes, minX, maxX, minY, maxY, entry, entryDir, exit, exitDir, entryOk, exitOk };
+  // entryStroke/exitStroke = Nummer des Strichs, an dem Anfangs- bzw. Endpunkt hängen (−1 = keiner)
+  m = { strokes, minX, maxX, minY, maxY, entry, entryDir, exit, exitDir, entryOk, exitOk, entryStroke: first, exitStroke };
   metricsCache.set(variant, m);
   return m;
 }
@@ -314,6 +316,7 @@ export function fixVariant(font, ch, variant) {
           }
           return o;
         }),
+        dy, // so weit wurde senkrecht verschoben – bei "Unruhe" gibt das Layout einen Teil davon zurück
       };
     }
   }
