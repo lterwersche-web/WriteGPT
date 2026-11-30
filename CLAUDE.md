@@ -10,7 +10,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - Reines HTML, CSS und JavaScript (ES-Module). **Kein Framework, kein Build-Schritt, keine Abhängigkeiten.**
 - Daten liegen im Browser (`localStorage`, Schlüssel `writegpt:v1`), Service Worker (`sw.js`) für Offline.
 - Lokal starten: `npm start` → http://localhost:8080 (braucht Node.js)
-- Tests: `npm test` (Node-Testrunner, aktuell 74 Tests in `tests/`)
+- Tests: `npm test` (Node-Testrunner, aktuell 75 Tests in `tests/`)
 - Hosting: GitHub Pages (Settings → Pages → Zweig `claude/bold-faraday-15484t`, Ordner `/ (root)`). `.nojekyll` nicht löschen.
 - Code liegt auf GitHub: `lterwersche-web/WriteGPT`, Zweig `claude/bold-faraday-15484t` (Remote `origin`).
 
@@ -22,7 +22,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 | `js/charsets.js` | Zeichen-Sets, Schritte (a, a, a, b …), Ersatzzeichen (FALLBACKS) |
 | `js/glyphs.js` | Einheiten/Box, `simplify` (RDP), `glyphMetrics`, `resolveChar`, **Auto-Fix** `fixVariant` |
 | `js/editor.js` | Zeichenfeld (Pointer Events, Handballen-/Abpraller-Filter, Vorlage) |
-| `js/markdown.js` | ChatGPT-Markdown/LaTeX → Blöcke mit Runs `{text, bold, mark, sup, sub}` |
+| `js/markdown.js` | ChatGPT-Markdown/LaTeX → Blöcke mit Runs `{text, bold, mark, ul, sup, sub}` (`<u>…</u>` = unterstrichen) |
 | `js/layout.js` | Herzstück: Blöcke → Seiten mit Strichen (mm), Glyph-Boxen, Marker, Merkkasten, Kopfzeile |
 | `js/edits.js` | Radierungen/Neu-Würfeln pro Zeichen-Nummer (`idx`) + Nachführen bei Textänderung |
 | `js/render.js` | Canvas: `strokeRuns`, Füller (`nibBuckets`), Textmarker, Papier |

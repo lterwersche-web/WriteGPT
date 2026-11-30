@@ -6,7 +6,7 @@
 // dann handschriftlich schreibt:
 //
 //   { type: 'h1' | 'h2' | 'h3' | 'p' | 'li' | 'quote' | 'hr' | 'blank',
-//     runs: [{ text, bold, mark, sup, sub }], // Textstücke mit Formatierung
+//     runs: [{ text, bold, mark, ul, sup, sub }], // Textstücke mit Formatierung
 //     indent: 0,                          // Einrückung (Listen-Ebene)
 //     bullet: '•' | '1.' | null }         // Aufzählungszeichen
 
@@ -18,6 +18,8 @@ const SUB = '\u0003';
 const END = '\u0002';
 const ESC_STAR = '\u0005';
 const ESC_UNDER = '\u0006';
+const U_ON = '\u0007'; // <u> … </u> = unterstrichen (so schreibt ChatGPT Unterstreichungen)
+const U_OFF = '\u0008';
 
 // ── LaTeX (Mathe-Formeln) → normaler Text ───────────────────
 
@@ -145,10 +147,12 @@ export function parseInline(src, base = {}) {
     .replace(/`([^`]+)`/g, '$1') // `code`
     .replace(/~~(.+?)~~/g, '$1') // ~~durchgestrichen~~
     .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<(u|ins)(\s[^>]*)?>/gi, U_ON)
+    .replace(/<\/(u|ins)>/gi, U_OFF)
     .replace(/<\/?[a-z][^>]*>/gi, ''); // HTML-Tags
 
-  // **fett** / __fett__ → bold: true   ·   ==markiert== → mark: true (Textmarker)
-  const parts = s.split(/(\*\*|__|==)/);
+  // **fett** / __fett__ → bold: true   ·   ==markiert== → mark: true (Textmarker)   ·   <u>…</u> → ul: true
+  const parts = s.split(/(\*\*|__|==|\u0007|\u0008)/);
   const isBold = (p) => p === '**' || p === '__';
   const boldCount = parts.filter(isBold).length;
   const markCount = parts.filter((p) => p === '==').length;
@@ -157,8 +161,13 @@ export function parseInline(src, base = {}) {
   let markLeft = markCount - (markCount % 2);
   let bold = !!base.bold;
   let mark = false;
+  let ul = false;
   const segments = [];
   for (const part of parts) {
+    if (part === U_ON || part === U_OFF) {
+      ul = part === U_ON;
+      continue;
+    }
     if (isBold(part) && boldLeft > 0) {
       bold = !bold;
       boldLeft--;
@@ -169,11 +178,11 @@ export function parseInline(src, base = {}) {
       markLeft--;
       continue;
     }
-    if (part) segments.push({ text: part, bold, mark });
+    if (part) segments.push({ text: part, bold, mark, ul });
   }
 
   const runs = [];
-  const same = (a, b) => a.bold === b.bold && a.mark === b.mark && a.sup === b.sup && a.sub === b.sub;
+  const same = (a, b) => a.bold === b.bold && a.mark === b.mark && a.ul === b.ul && a.sup === b.sup && a.sub === b.sub;
   const push = (text, flags) => {
     if (!text) return;
     const last = runs[runs.length - 1];
@@ -195,6 +204,7 @@ export function parseInline(src, base = {}) {
     const flags = () => ({
       bold: seg.bold,
       mark: seg.mark,
+      ul: seg.ul,
       sup: stack.at(-1) === 'sup',
       sub: stack.at(-1) === 'sub',
     });

@@ -159,7 +159,7 @@ function splitWords(runs, counter) {
     for (const ch of run.text) {
       const idx = counter.value++;
       if (/\s/.test(ch)) push();
-      else cur.push({ ch, idx, bold: run.bold, mark: run.mark, sup: run.sup, sub: run.sub });
+      else cur.push({ ch, idx, bold: run.bold, mark: run.mark, ul: run.ul, sup: run.sup, sub: run.sub });
     }
   }
   push();
@@ -259,7 +259,7 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
         x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity,
         size: sizeH, c: color,
         mark: !!(c.mark || (c.bold && boldStyle === 'marker')), // Textmarker
-        ul: !!(c.bold && boldStyle === 'underline'), // unterstreichen
+        ul: !!(c.ul || (c.bold && boldStyle === 'underline')), // unterstreichen
       };
       out.glyphs.push(rec);
 

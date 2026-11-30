@@ -849,6 +849,7 @@ export function createWriteView(app) {
       help.innerHTML = `
         <div><code>**Text**</code><span>fett – so wie oben eingestellt</span></div>
         <div><code>==Text==</code><span>Textmarker</span></div>
+        <div><code>&lt;u&gt;Text&lt;/u&gt;</code><span>unterstrichen</span></div>
         <div><code>&gt; Text</code><span>Merkkasten</span></div>
         <div><code>---</code><span>Trennlinie (oder neue Seite)</span></div>`;
       body.append(

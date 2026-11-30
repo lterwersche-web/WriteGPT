@@ -268,3 +268,11 @@ test('Eigene Zeichen: nur neue, zeichenbare Zeichen – und sie landen in den Sc
   assert.ok(canDraw('∑') && canDraw('😀'));
   assert.ok(!canDraw(' ') && !canDraw('‍') && !canDraw('́'));
 });
+
+test('<u>Text</u> wird unterstrichen (ein Strich mehr als ohne)', () => {
+  const runs = parseInline('Das ist <u>sehr wichtig</u> und **<u>fett</u>**.');
+  assert.deepEqual(runs.filter((r) => r.ul).map((r) => [r.text, r.bold]), [['sehr wichtig', false], ['fett', true]]);
+  assert.ok(!runs.some((r) => /[<>\u0007\u0008]/.test(r.text)));
+  const strokes = (t) => lay(t, { jitter: 0 }).pages[0].strokes.length;
+  assert.equal(strokes('Das ist <u>sehr wichtig</u>.'), strokes('Das ist sehr wichtig.') + 1);
+});
