@@ -170,7 +170,7 @@ export class GlyphEditor {
   resize() {
     const w = this.host.clientWidth;
     if (!w) return;
-    const h = (w * BOX.height) / BOX.width;
+    const h = Math.round((w * BOX.height) / BOX.width); // ganze Pixel, sonst wird die Leinwand unscharf
     const dpr = window.devicePixelRatio || 1;
     this.canvas.style.width = `${w}px`;
     this.canvas.style.height = `${h}px`;
@@ -243,7 +243,7 @@ const THUMB = { width: 1.9, top: -1.2, bottom: 0.65 };
 export function drawThumb(canvas, data) {
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth || 64;
-  const h = (w * (THUMB.bottom - THUMB.top)) / THUMB.width;
+  const h = Math.round((w * (THUMB.bottom - THUMB.top)) / THUMB.width);
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
   canvas.style.height = `${h}px`;

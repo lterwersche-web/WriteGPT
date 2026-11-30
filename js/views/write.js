@@ -241,14 +241,17 @@ export function createWriteView(app) {
     const zoomBtn = $('[data-act="zoom"]');
     zoomBtn.hidden = !canFit;
     zoomBtn.querySelector('span').textContent = big ? 'Ganze Seite' : 'Groß';
-    const cssWidth = Math.max(200, big ? pagesEl.clientWidth : fitWidth);
+    // Nur ganze Pixel-Maße: Bei krummen Werten (z.B. 407,5) streckt der Browser das Bild minimal → Schrift wird unscharf.
+    const cssWidth = Math.floor(Math.max(200, big ? pagesEl.clientWidth : fitWidth));
+    const cssHeight = Math.round((cssWidth * layout.geo.height) / layout.geo.width);
+    const size = { width: Math.round(cssWidth * dpr), height: Math.round(cssHeight * dpr) };
     const scale = (cssWidth * dpr) / layout.geo.width;
     [...pagesEl.children].forEach((wrap, i) => {
       const canvas = wrap.querySelector('canvas');
-      renderPage(canvas, layout.pages[i], layout.geo, pen, { scale, paper: true, missing: true, ghosts: eraserOn, area: layout.area });
+      renderPage(canvas, layout.pages[i], layout.geo, pen, { scale, paper: true, missing: true, ghosts: eraserOn, area: layout.area, ...size });
       wrap.style.width = `${cssWidth}px`;
       canvas.style.width = `${cssWidth}px`;
-      canvas.style.height = `${(cssWidth * layout.geo.height) / layout.geo.width}px`;
+      canvas.style.height = `${cssHeight}px`;
       wrap.dataset.index = i;
       wrap.querySelector('.page-label').textContent = `Seite ${i + 1} von ${n}`;
       wrap.querySelector('[data-act="copy-page"]').hidden = !layout.pages[i].strokes.length;

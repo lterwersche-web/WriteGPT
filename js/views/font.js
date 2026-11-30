@@ -423,9 +423,13 @@ export function createFontView(app) {
     const pad = 3;
     const dpr = window.devicePixelRatio || 1;
     const scale = Math.min((cssW * dpr) / (b.width + pad * 2), 8 * dpr);
-    canvas.width = Math.round((b.width + pad * 2) * scale);
-    canvas.height = Math.round((b.height + pad * 2) * scale);
-    canvas.style.width = `${canvas.width / dpr}px`;
+    // Anzeigegröße in ganzen Pixeln, Leinwand genau dpr-mal so groß – sonst wird die Probe unscharf
+    const w = Math.floor(((b.width + pad * 2) * scale) / dpr);
+    const h = Math.round(((b.height + pad * 2) * scale) / dpr);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
     drawStrokes(canvas.getContext('2d'), page.strokes, pen.color, scale, b.minX - pad, b.minY - pad);
   }
 

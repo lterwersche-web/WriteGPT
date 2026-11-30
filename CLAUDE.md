@@ -42,6 +42,8 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - **Zufall mit Seed** (`random.js`): gleiche Eingabe → gleiches Bild. Variantenwahl ist pro Wort,
   damit „Neu würfeln“ nur ein Wort ändert.
 - **Auto-Fix** ändert nie die gespeicherten Zeichnungen, nur die Darstellung.
+- **Canvas-Größen immer in ganzen CSS-Pixeln** (und Leinwand = CSS-Größe × `devicePixelRatio`). Krumme Maße
+  (z.B. 407,5 px) lassen den Browser das Bild strecken → Schrift wird unscharf (per Pixelvergleich gemessen).
 
 ## Konventionen
 - Code-Kommentare und UI-Texte auf **Deutsch**, einfach erklärt (der Besitzer lernt programmieren).

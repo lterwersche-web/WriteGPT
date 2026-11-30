@@ -331,9 +331,10 @@ export function contentBounds(page) {
  * options: scale (Pixel pro mm), paper (Papier ja/nein), missing (Platzhalter zeigen),
  *          ghosts (wegradierte Buchstaben blass zeigen), area (Bereichs-Rahmen zeigen)
  */
-export function renderPage(canvas, page, geo, pen, { scale, paper = true, missing = true, ghosts = false, area = null }) {
-  canvas.width = Math.round(geo.width * scale);
-  canvas.height = Math.round(geo.height * scale);
+export function renderPage(canvas, page, geo, pen, { scale, paper = true, missing = true, ghosts = false, area = null, width, height }) {
+  // width/height (Pixel) nur für die Vorschau: Die Leinwand muss exakt zur Anzeigegröße passen, sonst wird sie unscharf
+  canvas.width = width ?? Math.round(geo.width * scale);
+  canvas.height = height ?? Math.round(geo.height * scale);
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (paper) drawPaper(ctx, geo, pen, scale);
