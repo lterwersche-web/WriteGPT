@@ -1,0 +1,79 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { deformGlyph, smoothNoise } from '../js/variation.js';
+import { rng, rangeFn } from '../js/random.js';
+
+const R = (seed) => rangeFn(rng(seed));
+const LETTER = [[0.4, 0, 0.4, -1, 0.85, -1, 0.85, 0], [0.4, -0.5, 0.67, -0.5]]; // Hauptstrich + Querstrich
+const DOT = [[0.5, -0.02, 0.5, -0.02]]; // ein "Punkt": zweimal dieselbe Stelle
+
+/** Abstände der Strich-Anfänge und -Enden zum Original */
+function endShifts(out, src = LETTER) {
+  const d = [];
+  src.forEach((s, i) => {
+    const o = out[i];
+    d.push(Math.hypot(o[0] - s[0], o[1] - s[1]), Math.hypot(o.at(-2) - s.at(-2), o.at(-1) - s.at(-1)));
+  });
+  return d;
+}
+const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+
+test('Variation 0 → exakt dieselben Striche', () => {
+  assert.equal(deformGlyph(LETTER, R(1), 0).strokes, LETTER);
+  assert.deepEqual(deformGlyph(LETTER, R(1), 0).map(1, 0.3, -0.2), [0.3, -0.2]);
+  assert.equal(deformGlyph(LETTER, R(1), NaN).strokes, LETTER);
+});
+
+test('gleicher Zufall → gleiches Ergebnis, anderer Zufall → andere Form', () => {
+  assert.deepEqual(deformGlyph(LETTER, R(7), 0.6).strokes, deformGlyph(LETTER, R(7), 0.6).strokes);
+  assert.notDeepEqual(deformGlyph(LETTER, R(7), 0.6).strokes, deformGlyph(LETTER, R(8), 0.6).strokes);
+});
+
+test('mehr Variation → größere Abweichung, aber begrenzt', () => {
+  let low = 0, high = 0, max = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    low += mean(endShifts(deformGlyph(LETTER, R(seed), 0.3).strokes));
+    const d = endShifts(deformGlyph(LETTER, R(seed), 1).strokes);
+    high += mean(d);
+    max = Math.max(max, ...d);
+  }
+  assert.ok(low > 0, 'bei 30 % bewegt sich etwas');
+  assert.ok(high > low * 2, `100 % (${high}) soll deutlich mehr sein als 30 % (${low})`);
+  assert.ok(max < 0.3, `größte Abweichung ${max} bleibt unter 0,3 Einheiten`);
+});
+
+test('Strichzahl bleibt, Enden passen zu map() – auch mit Zittern', () => {
+  for (const v of [0.4, 1]) {
+    const { strokes, map } = deformGlyph(LETTER, R(3), v);
+    assert.equal(strokes.length, LETTER.length);
+    LETTER.forEach((src, si) => {
+      const o = strokes[si];
+      assert.deepEqual([o[0], o[1]], map(si, src[0], src[1]));
+      assert.deepEqual([o.at(-2), o.at(-1)], map(si, src.at(-2), src.at(-1)));
+    });
+  }
+});
+
+test('gerade Stücke können sich biegen (bekommen Zwischenpunkte)', () => {
+  const { strokes } = deformGlyph(LETTER, R(5), 0.5);
+  assert.ok(strokes[0].length > LETTER[0].length);
+});
+
+test('Punkt-Strich: keine NaN, gleiche Strichzahl', () => {
+  const { strokes } = deformGlyph(DOT, R(9), 1);
+  assert.equal(strokes.length, 1);
+  assert.ok(strokes[0].length >= 2);
+  assert.ok(strokes[0].every(Number.isFinite));
+});
+
+test('smoothNoise: zwischen −1 und 1, Nachbarn ähnlich, wiederholbar', () => {
+  let lo = Infinity, hi = -Infinity;
+  for (let t = -5; t < 60; t += 0.01) {
+    const n = smoothNoise(42, t);
+    lo = Math.min(lo, n); hi = Math.max(hi, n);
+    assert.ok(Math.abs(smoothNoise(42, t + 0.01) - n) < 0.1);
+  }
+  assert.ok(lo >= -1 && hi <= 1 && lo < -0.5 && hi > 0.5);
+  assert.equal(smoothNoise(42, 3.7), smoothNoise(42, 3.7));
+  assert.notEqual(smoothNoise(42, 3.7), smoothNoise(43, 3.7));
+});
