@@ -16,6 +16,9 @@ import { canDraw } from '../charsets.js';
 import { icon } from '../icons.js';
 import { toast, confirmDialog, showGoodnotesTip, segmented, toggle, slider, de, esc } from '../ui.js';
 
+/** Anzeige für die Echtheits-Regler: ganz links "sauber", sonst Prozent */
+const percentOrClean = (v) => (v < 0.05 ? 'sauber' : `${Math.round(v * 100)} %`);
+
 const INK_COLORS = [
   { value: '#1c1c1e', label: 'Schwarz' },
   { value: '#1f4fbf', label: 'Blau' },
@@ -778,13 +781,18 @@ export function createWriteView(app) {
           ),
           slider({ label: 'Stiftdicke', min: 0.2, max: 1.4, step: 0.05, value: pen.width, format: (v) => `${de(v, 2)} mm`, onInput: (v) => setPen({ width: v }) }),
         ),
+        // Zwei Regler für "wie von Hand": Variation = FORM der Buchstaben, Unruhe = SITZ auf der Zeile
+        section(
+          'Echtheit',
+          slider({ label: 'Variation', min: 0, max: 1, step: 0.01, value: pen.variation ?? 0.5, format: percentOrClean, hint: 'Wie stark sich gleiche Buchstaben unterscheiden', onInput: (v) => setPen({ variation: v }) }),
+          slider({ label: 'Unruhe', min: 0, max: 1, step: 0.01, value: pen.jitter, format: percentOrClean, hint: 'Wie unruhig die Schrift auf der Zeile sitzt', onInput: (v) => setPen({ jitter: v }) }),
+        ),
         section(
           'Größe &amp; Abstände',
           slider({ label: 'Schriftgröße', min: 2.5, max: 10, step: 0.1, value: pen.size, format: (v) => `${de(v)} mm`, onInput: (v) => setPen({ size: v }) }),
           slider({ label: 'Zeilenabstand', min: 5, max: 18, step: 0.1, value: pen.lineHeight, format: (v) => `${de(v)} mm`, onInput: (v) => setPen({ lineHeight: v }) }),
           slider({ label: 'Buchstabenabstand', min: -0.15, max: 0.4, step: 0.01, value: pen.letterSpacing, format: (v) => (v === 0 ? 'normal' : v < 0 ? 'enger' : 'weiter'), onInput: (v) => setPen({ letterSpacing: v }) }),
           slider({ label: 'Wortabstand', min: 0.25, max: 1.2, step: 0.01, value: pen.wordSpacing, format: (v) => `${Math.round(v * 100)} %`, onInput: (v) => setPen({ wordSpacing: v }) }),
-          slider({ label: 'Natürlichkeit', min: 0, max: 1, step: 0.01, value: pen.jitter, format: (v) => (v < 0.05 ? 'sauber' : `${Math.round(v * 100)} %`), onInput: (v) => setPen({ jitter: v }) }),
         ),
       );
     }

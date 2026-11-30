@@ -221,12 +221,14 @@ export function toggle(checked, onChange, label = '') {
  * Schieberegler mit Beschriftung + Wert.
  * format(v) → Text für die Anzeige, z.B. "4,5 mm"
  */
-export function slider({ label, min, max, step, value, format, onInput }) {
+/** Schieberegler. hint (optional) = kurze Erklär-Zeile darunter */
+export function slider({ label, min, max, step, value, format, onInput, hint = '' }) {
   const el = document.createElement('div');
   el.className = 'slider-row';
   el.innerHTML = `
     <div class="slider-head"><span class="slider-label"></span><span class="slider-value"></span></div>
-    <input type="range">`;
+    <input type="range">${hint ? '<p class="slider-hint"></p>' : ''}`;
+  if (hint) el.querySelector('.slider-hint').textContent = hint;
   el.querySelector('.slider-label').textContent = label;
   const out = el.querySelector('.slider-value');
   const input = el.querySelector('input');

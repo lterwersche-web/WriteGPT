@@ -779,6 +779,12 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
+.slider-hint {
+  margin: -4px 0 12px; /* der Regler selbst ist 30 px hoch – so sitzt der Text nah an seiner Linie */
+  font-size: 12px;
+  color: var(--text-2);
+}
+
 input[type='range'] {
   --pct: 50%;
   -webkit-appearance: none;
