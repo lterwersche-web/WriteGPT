@@ -165,6 +165,30 @@ Abgestimmt wird an drei Test-Schriften, die außerhalb des Repos liegen (Sitzung
 Hochladen dort und meldet, was noch nicht passt. Ein Schrift-Backup von ihm wäre hilfreich, ist aber keine
 Voraussetzung.
 
+## Ergebnis des Vorab-Versuchs (30.11.2026)
+
+Vor dem Einbau wurde der Kern (Variation + Drift) als Wegwerf-Versuch außerhalb des Repos gebaut und mit vier
+Test-Schriften gerendert: Druckschrift, Schreibschrift, und eine **künstlich krakelige** Schrift (saubere
+Schrift, jede Variante kräftig zufällig verzogen – ein Ersatz, keine echte Handschrift).
+Der Besitzer hat danach freigegeben: „Wenn du dich selbst gegengeprüft hast und alles gut ist, dann bau das so ein."
+
+| Prüfpunkt | Ergebnis |
+|---|---|
+| Wirkung | Beide Regler unterscheiden sich klar: Variation ändert die Formen, Unruhe den Sitz. 0 % gegen 100 % ist deutlich sichtbar. |
+| Natürlichkeit | 50/50 wirkt ruhig-natürlich. 100/100 ist unruhig, bleibt aber lesbar und sieht nach Hand aus (kein gleichmäßiges „Wellen-Muster"). |
+| Krakelige Schrift | Bleibt bei 0/0 und 50/50 krakelig wie gezeichnet; 100/100 ist wild, aber nicht künstlich. |
+| Schreibschrift | Verbindungen halten bei allen Stufen. |
+| Tempo | Text mit 6000 Zeichen / 7 Seiten: Layout 24 ms (heute) → 48 ms bei 50/50, 74 ms bei 100/100. PDF 8–12 % größer. Nötig dafür: Maße und fein geteilte Striche pro Form nur einmal berechnen (Cache). |
+
+Daraus geänderte Startwerte (ersetzen die Richtwerte oben):
+
+- Variation: Verbiegen 0,045 Einheiten (statt 0,07), Einzelteile 0,04, winzige Teile 0,055 (statt „doppelt" –
+  sonst wandern ä-Pünktchen zu weit), Zittern 0,012.
+- Unruhe: Höhen-Drift 0,13 × Größe, Größen-Drift 10 %, Neigungs-Drift ±6° (0,11), Drehung pro Buchstabe ±3°.
+- Wort-Abstand: −10 % bis +35 % (nicht ±30 %: zu enge Lücken lesen sich wie ein Wort).
+- Anteile an der Höhen-Grenze B = 0,2 × Zeilenabstand: Buchstabe 0,45 B, Wort 0,1 B, Zeilen-Versatz 0,1 B,
+  schiefe Zeile 0,35 B am Zeilenende.
+
 ## Dem Erbauer überlassen
 
 - Genaue Zahlen (alle „Richtwerte" oben) nach Augenmaß am Vergleichsbild.
