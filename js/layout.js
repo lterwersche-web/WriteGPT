@@ -331,12 +331,14 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
         };
         const rotDir = (d) => [d[0] * cos - d[1] * sin, d[0] * sin + d[1] * cos];
 
+        // Gleiche Rechnung wie tf(), aber direkt in der Schleife – das spart bei langen Texten spürbar Zeit
         const strokes = def.strokes.map((st) => {
           const o = new Array(st.length);
           for (let i = 0; i < st.length; i += 2) {
-            const [x, y] = tf(st[i], st[i + 1]);
-            o[i] = x;
-            o[i + 1] = y;
+            const y = st[i + 1];
+            const px = st[i] - pivot - lean * y;
+            o[i] = (px * cos - y * sin) * s;
+            o[i + 1] = (px * sin + y * cos) * s + dy;
           }
           return o;
         });

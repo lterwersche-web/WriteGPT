@@ -34,7 +34,7 @@ export function smoothNoise(seed, t) {
   return a + (b - a) * f * f * (3 - 2 * f); // weich überblenden statt Knick
 }
 
-const STEP = 0.1; // längere gerade Stücke werden geteilt, damit sie sich biegen können (in Einheiten)
+const STEP = 0.15; // längere gerade Stücke werden geteilt, damit sie sich biegen können (in Einheiten)
 const FADE = 0.12; // so lang läuft das Zittern an den Strich-Enden aus
 
 /** Teilt lange Stücke eines Strichs in kürzere – die Form bleibt exakt gleich */

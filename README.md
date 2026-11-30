@@ -29,7 +29,7 @@ als Bild zum Einfügen, als PNG oder als PDF.
   oder *„x“ neu zeichnen* (springt direkt zur Zeichnung, die komisch aussieht).
 - **Automatisch ausrichten** (Einstellungen, standardmäßig an): rückt Buchstaben auf die
   Grundlinie, gleicht zu große/kleine Buchstaben an und entfernt verirrte Mini-Striche.
-- **Vorlage beim Zeichnen:** Die vorherige Variante liegt blass im Hintergrund → gleichmäßigere Schrift.
+- **Bis zu 5 Varianten pro Zeichen** – jede frisch geschrieben (bewusst ohne Vorlage zum Abpausen).
 
 ### Lernzettel & Karteikarten (Stift & Papier → Tabs „Seite“ und „Lernzettel“)
 
@@ -51,8 +51,9 @@ als Bild zum Einfügen, als PNG oder als PDF.
 - **Meine Schriften:** mehrere Handschriften (z.B. Druck- & Schreibschrift, Geschwister).
 - **Beispiel ausprobieren:** ein Klick zeigt alle Lernzettel-Funktionen.
 - **Tastenkürzel:** ⌘⇧C kopieren · ⌘⇧S PDF · ⌘E Radierer · ⌘Z rückgängig · Esc schließen.
-- Unter **Stift & Papier** stellst du Tintenfarbe, Stiftdicke, Größe, Abstände, „Natürlichkeit“
-  (wie stark die Schrift wackelt) und das Papier (blanko, liniert, kariert, gepunktet; A4/A5/Letter) ein.
+- Unter **Stift & Papier** stellst du Tintenfarbe, Stiftdicke, Größe, Abstände, **Variation**
+  (wie stark sich gleiche Buchstaben unterscheiden), **Unruhe** (wie unruhig die Schrift auf der Zeile sitzt)
+  und das Papier (blanko, liniert, kariert, gepunktet; A4/A5/Letter) ein.
 - **Neu mischen** würfelt die Zufalls-Schwankungen neu.
 - Alles bleibt **auf deinem Gerät**. Mach in den Einstellungen ab und zu ein **Backup**.
 

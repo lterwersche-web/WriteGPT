@@ -10,7 +10,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - Reines HTML, CSS und JavaScript (ES-Module). **Kein Framework, kein Build-Schritt, keine Abhängigkeiten.**
 - Daten liegen im Browser (`localStorage`, Schlüssel `writegpt:v1`), Service Worker (`sw.js`) für Offline.
 - Lokal starten: `npm start` → http://localhost:8080 (braucht Node.js)
-- Tests: `npm test` (Node-Testrunner, aktuell 75 Tests in `tests/`)
+- Tests: `npm test` (Node-Testrunner, aktuell 96 Tests in `tests/`)
 - Hosting: GitHub Pages (Settings → Pages → Zweig `claude/bold-faraday-15484t`, Ordner `/ (root)`). `.nojekyll` nicht löschen.
 - Code liegt auf GitHub: `lterwersche-web/WriteGPT`, Zweig `claude/bold-faraday-15484t` (Remote `origin`).
 
@@ -21,8 +21,9 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 | `js/state.js` | Zustand + Speichern: aktive Schrift, `fontLibrary`, `docs` (Meine Texte), `pen`, `edits`, `ui`, Backup |
 | `js/charsets.js` | Zeichen-Sets, Schritte (a, a, a, b …), Ersatzzeichen (FALLBACKS) |
 | `js/glyphs.js` | Einheiten/Box, `simplify` (RDP), `glyphMetrics`, `resolveChar`, **Auto-Fix** `fixVariant` |
-| `js/editor.js` | Zeichenfeld (Pointer Events, Handballen-/Abpraller-Filter, Vorlage) |
+| `js/editor.js` | Zeichenfeld (Pointer Events, Handballen-/Abpraller-Filter) |
 | `js/markdown.js` | ChatGPT-Markdown/LaTeX → Blöcke mit Runs `{text, bold, mark, ul, sup, sub}` (`<u>…</u>` = unterstrichen) |
+| `js/variation.js` | Jeder Buchstabe etwas anders: `deformGlyph` (Form pro Vorkommen), `smoothNoise` (weiches Rauschen für Drift) |
 | `js/layout.js` | Herzstück: Blöcke → Seiten mit Strichen (mm), Glyph-Boxen, Marker, Merkkasten, Kopfzeile |
 | `js/edits.js` | Radierungen/Neu-Würfeln pro Zeichen-Nummer (`idx`) + Nachführen bei Textänderung |
 | `js/render.js` | Canvas: `strokeRuns`, Füller (`nibBuckets`), Textmarker, Papier |
@@ -41,7 +42,13 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
   siehe `textKey`). Zufall, Radierungen und Neu-Würfeln hängen daran. Kopfzeile/Seitenzahlen nutzen negative idx.
 - **Zufall mit Seed** (`random.js`): gleiche Eingabe → gleiches Bild. Variantenwahl ist pro Wort,
   damit „Neu würfeln“ nur ein Wort ändert.
-- **Auto-Fix** ändert nie die gespeicherten Zeichnungen, nur die Darstellung.
+- **Auto-Fix** und **Variation** ändern nie die gespeicherten Zeichnungen, nur die Darstellung.
+- **Variation & Unruhe** (zwei Regler, Stift & Papier → Stift → „Echtheit“):
+  `pen.variation` = FORM (`deformGlyph`: zerren, verbiegen, Einzelteile versetzen, ab 50 % leichtes Zittern),
+  `pen.jitter` = SITZ (langsame Drift über `idx` für Höhe/Neigung/Größe + Wackeln pro Buchstabe, Abstände).
+  Grenze: Die Grundlinie weicht höchstens 0,2 × Zeilenabstand ab (`B` in `layoutDocument`).
+  Anfangs-/Endpunkt (`entry`/`exit`) laufen durch dieselbe Verformung, sonst reißen Schreibschrift-Verbindungen.
+  Zufall für die Form hat einen eigenen Seed (`0x5e`), damit die Varianten-Wahl unverändert bleibt.
 - **Canvas-Größen immer in ganzen CSS-Pixeln** (und Leinwand = CSS-Größe × `devicePixelRatio`). Krumme Maße
   (z.B. 407,5 px) lassen den Browser das Bild strecken → Schrift wird unscharf (per Pixelvergleich gemessen).
 
@@ -58,9 +65,9 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - Bei Design/Aufbau-Entscheidungen erst nachfragen, wie es gewünscht ist.
 - Am Ende kurz erklären, **was** gemacht wurde und **wie** es funktioniert.
 
-## Stand (Version 1.3.0)
-- Schrift einrichten (Druck/halb verbunden/Schreibschrift, 1–3 Varianten, optionale Zeichen),
-  Schritt-für-Schritt-Zeichnen mit Vorlage, mehrere Schriften.
+## Stand (Version 1.4.0)
+- Schrift einrichten (Druck/halb verbunden/Schreibschrift, 1–5 Varianten, optionale Zeichen),
+  Schritt-für-Schritt-Zeichnen (bewusst OHNE Vorlage – Abpausen macht die Schrift generisch), mehrere Schriften.
 - Schreiben: Live-Vorschau, Meine Texte, Radierer (Lücke/Zusammenrücken), Wort-Menü,
   Lernzettel (Textmarker, farbige/zentrierte Überschriften, Merkkasten), Kopfzeile/Datum/Seitenzahlen,
   Karteikarten (A6, `---` = neue Seite), Füller, Export PNG/PDF/Kopieren, Tastenkürzel.
@@ -79,8 +86,12 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
   gilt der Format-Standard) und `pen.align` (left/center/right/justify). Blocksatz zieht nur fast volle
   Zeilen auseinander (max. 15 % Lücke), die letzte Zeile eines Absatzes bleibt links.
   Das Goodnotes-Raster hängt nicht am Rand (`geo.gridOrigin`).
-- **Natürlichkeit** steuert zusätzlich: Zeilenanfang wackelt und wandert pro Seite leicht nach rechts
+- **Unruhe** steuert zusätzlich: Zeilenanfang wackelt und wandert pro Seite leicht nach rechts
   (nie über den linken Rand; rechts ist dafür `wobbleRoom` reserviert), jedes Wort sitzt minimal höher/tiefer.
+  Bei Unruhe kommt auch ein Teil dessen zurück, was Auto-Fix zurechtgerückt hat (`fixVariant(...).dy`, max. 0,06).
+- **Zeichnen:** „Weiter“ springt zur nächsten offenen Zeichnung (`nextOpenStep`) – wichtig nach dem Umstellen auf mehr Varianten.
+- Konzept und Bauplan dazu: `docs/superpowers/specs/2026-11-30-echte-handschrift-design.md`, `docs/superpowers/plans/2026-11-30-echte-handschrift.md`.
+- Offen: Variation/Unruhe sind nur an Test-Schriften abgestimmt (nicht an der echten Schrift des Besitzers).
 - **Vorschau-Umschalter** (Knopf über der Vorschau, `ui.previewZoom`): „Ganze Seite“ ↔ „Groß“ (volle Breite, scrollen).
   Wird ausgeblendet, wenn beides gleich aussähe (z.B. Handy).
 - **Zeichen:** optionale Sets Mathe, Sonderzeichen, Klammern & Striche (`[]{}|\_~`), Pfeile. Dazu **eigene Zeichen**

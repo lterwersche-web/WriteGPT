@@ -189,6 +189,17 @@ Daraus geänderte Startwerte (ersetzen die Richtwerte oben):
 - Anteile an der Höhen-Grenze B = 0,2 × Zeilenabstand: Buchstabe 0,45 B, Wort 0,1 B, Zeilen-Versatz 0,1 B,
   schiefe Zeile 0,35 B am Zeilenende.
 
+## Nachtrag aus dem Bau (30.11.2026)
+
+- Das weiche Rauschen brauchte einen zusätzlichen Bit-Mischer: Die vorhandene `hash`-Funktion zählt bei
+  aufeinanderfolgenden Stellen fast gleichmäßig hoch, die Drift war im Vorab-Versuch dadurch fast wirkungslos.
+  Mit der Korrektur wirkt die Unruhe so stark wie geplant; die Vergleichsbilder wurden danach neu geprüft.
+- Tempo nach dem Bau (6000 Zeichen / 7 Seiten): 22 ms (alt) → 39 ms bei 50/50, 66 ms bei 100/100;
+  ohne Variation sogar etwas schneller als vorher (18 ms).
+- Die Regler stehen als Abschnitt „Echtheit" direkt unter „Tinte".
+- Hinweis im Zeichenfeld: „Frisch schreiben – nicht nachmalen" (der längere Satz passt auf dem Handy nicht).
+- Mini-Bilder bei 5 Varianten: iPad zweizeilig (3 + 2), Handy einzeilig.
+
 ## Dem Erbauer überlassen
 
 - Genaue Zahlen (alle „Richtwerte" oben) nach Augenmaß am Vergleichsbild.
