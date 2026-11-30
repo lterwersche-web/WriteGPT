@@ -14,7 +14,7 @@
 import { hash, rng, rangeFn } from './random.js';
 import { glyphMetrics, getVariants, resolveChar, fixVariant } from './glyphs.js';
 import { isLetter } from './charsets.js';
-import { deformGlyph, smoothNoise } from './variation.js';
+import { deformGlyph, smoothNoise, softLimit } from './variation.js';
 
 // Ausgemessen an leeren Seiten, die aus Goodnotes als PDF exportiert wurden
 // (Größe "Goodnotes-Standard"). PDF rechnet in Punkt: 1 pt = 25,4/72 mm.
@@ -319,7 +319,7 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
         const keep = clamp(-(fixed.dy ?? 0), -0.06, 0.06) * sizeL;
         const wob = jit * ((0.13 * drift(0, 14) + R(-0.04, 0.04)) * sizeH + keep);
         const dy =
-          clamp(wob, -0.45 * B, 0.45 * B) +
+          softLimit(wob, 0.45 * B) + // weiche Grenze: nie mehr als 0,45 · B, aber ohne "platt gedrückte" Stellen
           (piece.dy ?? 0) * sizeH +
           (sup ? -0.42 * sizeH : sub ? 0.2 * sizeH : 0);
 

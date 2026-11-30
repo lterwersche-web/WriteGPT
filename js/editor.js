@@ -160,7 +160,6 @@ export class GlyphEditor {
     this.draw();
   }
 
-
   resize() {
     const w = this.host.clientWidth;
     if (!w) return;

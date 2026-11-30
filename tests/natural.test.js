@@ -53,7 +53,7 @@ test('Unruhe 100 %: Grundlinie höchstens 0,2 × Zeilenabstand daneben (auch bei
   const off = baselineOffsets(lay(LONG, pen), pen);
   assert.ok(off.length > 300);
   const worst = Math.max(...off.map(Math.abs));
-  assert.ok(worst <= 0.2 * pen.lineHeight + 0.1, `größte Abweichung ${worst} mm`);
+  assert.ok(worst <= 0.2 * pen.lineHeight + 0.01, `größte Abweichung ${worst} mm`);
 });
 
 test('Unruhe wirkt sichtbar: bei 0 % sitzt alles exakt, bei 100 % streuen Höhe und Größe deutlich', () => {
@@ -72,7 +72,7 @@ test('Rechte Kante hält auch bei 100/100', () => {
   const geo = pageGeometry(pen);
   const l = lay(LONG, pen);
   const maxX = Math.max(...allPts(l).filter((_, i) => i % 2 === 0));
-  assert.ok(maxX <= geo.width - geo.margin.right + 0.5, `rechts: ${maxX}`);
+  assert.ok(maxX <= geo.width - geo.margin.right, `rechts: ${maxX}`);
   assert.ok(l.pages[0].lines > 3);
 });
 
@@ -109,6 +109,23 @@ test('Schreibschrift 100/100: Verbindungsstrich endet genau am Anfang des nächs
     bridges++;
   }
   assert.ok(bridges >= 10, `nur ${bridges} Verbindungen gefunden`);
+});
+
+test('Schreibschrift 100/100: Verbindung passt auch, wenn der Buchstabe mit einem Pünktchen beginnt', () => {
+  // "i" mit dem Punkt als ERSTEM Strich → Anfangspunkt hängt an Strich Nr. 1, nicht 0
+  const font = fakeFont({ style: 'cursive', variants: 1 });
+  const body = fakeGlyph('n').strokes[0];
+  font.glyphs.i = [{ strokes: [[0.6, -0.8, 0.62, -0.78], body] }];
+  assert.equal(glyphMetrics(font.glyphs.i[0]).entryStroke, 1);
+  let checked = 0;
+  for (const g of glyphs(lay('nin nin nin nin', WILD, font))) {
+    if (g.ch !== 'i') continue;
+    const [bridge, , main] = g.strokes; // Verbindungsstrich, Pünktchen, Hauptstrich
+    assert.equal(g.strokes.length, 3);
+    assert.ok(Math.hypot(bridge.pts.at(-2) - main.pts[0], bridge.pts.at(-1) - main.pts[1]) < 0.02, `Zeichen ${g.idx}`);
+    checked++;
+  }
+  assert.equal(checked, 4);
 });
 
 test('Eigenheit: eine höher gezeichnete Variante sitzt bei Unruhe 100 % höher (max. 0,06), bei 0 % nicht', () => {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deformGlyph, smoothNoise } from '../js/variation.js';
+import { deformGlyph, smoothNoise, softLimit } from '../js/variation.js';
 import { rng, rangeFn } from '../js/random.js';
 
 const R = (seed) => rangeFn(rng(seed));
@@ -62,8 +62,24 @@ test('gerade Stücke können sich biegen (bekommen Zwischenpunkte)', () => {
 test('Punkt-Strich: keine NaN, gleiche Strichzahl', () => {
   const { strokes } = deformGlyph(DOT, R(9), 1);
   assert.equal(strokes.length, 1);
-  assert.ok(strokes[0].length >= 2);
-  assert.ok(strokes[0].every(Number.isFinite));
+  assert.equal(strokes[0].length % 2, 0);
+  assert.ok(strokes[0].length >= 2 && strokes[0].every(Number.isFinite));
+});
+
+test('Leerer Strich (kaputte Datei): bleibt leer, die anderen Striche bekommen keine NaN', () => {
+  const { strokes } = deformGlyph([[], LETTER[0]], R(4), 1);
+  assert.deepEqual(strokes[0], []);
+  assert.ok(strokes[1].length > 0 && strokes[1].every(Number.isFinite));
+});
+
+test('softLimit: bleibt unter der Grenze, ohne flache Stelle, kleine Werte fast unverändert', () => {
+  const cap = 0.5;
+  for (const v of [-9, -0.6, -0.5, 0.5, 0.6, 9]) assert.ok(Math.abs(softLimit(v, cap)) < cap, `Wert ${v}`);
+  assert.ok(softLimit(1.0, cap) > softLimit(0.75, cap), 'auch über der Grenze noch unterscheidbar (kein hartes Kappen)');
+  assert.ok(softLimit(0.75, cap) > softLimit(0.5, cap));
+  assert.ok(Math.abs(softLimit(0.05, cap) - 0.05) < 0.001);
+  assert.equal(softLimit(0, cap), 0);
+  assert.equal(softLimit(-0.3, cap), -softLimit(0.3, cap));
 });
 
 test('smoothNoise: zwischen −1 und 1, Nachbarn ähnlich, wiederholbar', () => {

@@ -231,7 +231,7 @@ test('Ausrichtung: rechts, Mitte und Blocksatz', () => {
   assert.ok(Math.abs(mid - (geo.margin.left + R) / 2) < 0.01);
 });
 
-test('Natürlichkeit: Zeilenanfänge wackeln leicht, bleiben aber im Rand', () => {
+test('Unruhe: Zeilenanfänge wackeln leicht, bleiben aber im Rand', () => {
   const text = 'Ein Satz mit einigen Wörtern für mehrere Zeilen im Absatz. '.repeat(6);
   const geo = pageGeometry(PEN);
   const starts = (l) => {
@@ -243,9 +243,9 @@ test('Natürlichkeit: Zeilenanfänge wackeln leicht, bleiben aber im Rand', () =
     return [...by.values()];
   };
   const clean = starts(lay(text, { jitter: 0 }));
-  assert.ok(clean.every((x) => Math.abs(x - geo.margin.left) < 0.01), 'ohne Natürlichkeit: exakt am Rand');
+  assert.ok(clean.every((x) => Math.abs(x - geo.margin.left) < 0.01), 'ohne Unruhe: exakt am Rand');
   const natural = starts(lay(text, { jitter: 1 }));
-  assert.ok(new Set(natural.map((x) => x.toFixed(2))).size > 3, 'mit Natürlichkeit: unterschiedliche Anfänge');
+  assert.ok(new Set(natural.map((x) => x.toFixed(2))).size > 3, 'mit Unruhe: unterschiedliche Anfänge');
   assert.ok(natural.every((x) => x >= geo.margin.left - 0.01 && x <= geo.margin.left + 0.35 * PEN.size + 0.01));
   const maxX = Math.max(...lay(text, { jitter: 1 }).pages[0].glyphs.map((g) => g.x1));
   assert.ok(maxX <= geo.width - geo.margin.right + 0.01, 'rechts nie über den Rand');

@@ -10,7 +10,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - Reines HTML, CSS und JavaScript (ES-Module). **Kein Framework, kein Build-Schritt, keine Abhängigkeiten.**
 - Daten liegen im Browser (`localStorage`, Schlüssel `writegpt:v1`), Service Worker (`sw.js`) für Offline.
 - Lokal starten: `npm start` → http://localhost:8080 (braucht Node.js)
-- Tests: `npm test` (Node-Testrunner, aktuell 96 Tests in `tests/`)
+- Tests: `npm test` (Node-Testrunner, aktuell 99 Tests in `tests/`)
 - Hosting: GitHub Pages (Settings → Pages → Zweig `claude/bold-faraday-15484t`, Ordner `/ (root)`). `.nojekyll` nicht löschen.
 - Code liegt auf GitHub: `lterwersche-web/WriteGPT`, Zweig `claude/bold-faraday-15484t` (Remote `origin`).
 
@@ -46,7 +46,8 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - **Variation & Unruhe** (zwei Regler, Stift & Papier → Stift → „Echtheit“):
   `pen.variation` = FORM (`deformGlyph`: zerren, verbiegen, Einzelteile versetzen, ab 50 % leichtes Zittern),
   `pen.jitter` = SITZ (langsame Drift über `idx` für Höhe/Neigung/Größe + Wackeln pro Buchstabe, Abstände).
-  Grenze: Die Grundlinie weicht höchstens 0,2 × Zeilenabstand ab (`B` in `layoutDocument`).
+  Grenze: Durch die UNRUHE weicht die Grundlinie höchstens 0,2 × Zeilenabstand ab (`B` in `layoutDocument`,
+  weich begrenzt mit `softLimit` statt hart gekappt). Die Variation kann die Form zusätzlich leicht darüber hinaus verziehen.
   Anfangs-/Endpunkt (`entry`/`exit`) laufen durch dieselbe Verformung, sonst reißen Schreibschrift-Verbindungen.
   Zufall für die Form hat einen eigenen Seed (`0x5e`), damit die Varianten-Wahl unverändert bleibt.
 - **Canvas-Größen immer in ganzen CSS-Pixeln** (und Leinwand = CSS-Größe × `devicePixelRatio`). Krumme Maße

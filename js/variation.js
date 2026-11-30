@@ -34,11 +34,20 @@ export function smoothNoise(seed, t) {
   return a + (b - a) * f * f * (3 - 2 * f); // weich überblenden statt Knick
 }
 
+/**
+ * Weiche Grenze: Kleine Werte bleiben fast unverändert, große nähern sich der Grenze nur an.
+ * Besser als hartes Abschneiden – dort säßen bei viel Unruhe viele Buchstaben exakt gleich hoch.
+ */
+export function softLimit(value, cap) {
+  return cap > 0 ? cap * Math.tanh(value / cap) : 0;
+}
+
 const STEP = 0.15; // längere gerade Stücke werden geteilt, damit sie sich biegen können (in Einheiten)
 const FADE = 0.12; // so lang läuft das Zittern an den Strich-Enden aus
 
 /** Teilt lange Stücke eines Strichs in kürzere – die Form bleibt exakt gleich */
 function subdivide(pts) {
+  if (pts.length < 2) return []; // leerer Strich (z.B. aus einer kaputten Backup-Datei) bleibt leer
   const out = [pts[0], pts[1]];
   for (let i = 2; i < pts.length; i += 2) {
     const ax = pts[i - 2], ay = pts[i - 1], bx = pts[i], by = pts[i + 1];
