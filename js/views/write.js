@@ -78,6 +78,7 @@ export function createWriteView(app) {
         <div class="card-head">
           <h2>Vorschau <span class="chip page-count">1 Seite</span></h2>
           <div class="head-actions">
+            <button class="btn btn-ghost btn-sm" data-act="zoom" title="Vorschau: ganze Seite oder groß">${icon('search')}<span>Groß</span></button>
             <button class="btn btn-ghost btn-sm" data-act="shuffle" title="Zufall neu würfeln">${icon('dice')}<span>Neu mischen</span></button>
           </div>
         </div>
@@ -234,7 +235,13 @@ export function createWriteView(app) {
     // (70 px = Rand oben/unten + Zeile "Seite 1 von 2"). Auf sehr kleinen Bildschirmen
     // würde die Seite winzig → dort füllt sie wie bisher die Breite.
     const fitWidth = ((scrollEl.clientHeight - 70) * layout.geo.width) / layout.geo.height;
-    const cssWidth = Math.max(200, fitWidth >= 300 ? Math.min(pagesEl.clientWidth, fitWidth) : pagesEl.clientWidth);
+    // Umschalter "Groß": Seite füllt die Breite (man scrollt dann). Nur zeigen, wenn es einen Unterschied macht.
+    const canFit = fitWidth >= 300 && fitWidth < pagesEl.clientWidth;
+    const big = getState().ui.previewZoom || !canFit;
+    const zoomBtn = $('[data-act="zoom"]');
+    zoomBtn.hidden = !canFit;
+    zoomBtn.querySelector('span').textContent = big ? 'Ganze Seite' : 'Groß';
+    const cssWidth = Math.max(200, big ? pagesEl.clientWidth : fitWidth);
     const scale = (cssWidth * dpr) / layout.geo.width;
     [...pagesEl.children].forEach((wrap, i) => {
       const canvas = wrap.querySelector('canvas');
@@ -1138,6 +1145,10 @@ export function createWriteView(app) {
     }
     else if (act === 'eraser') setEraser(!eraserOn);
     else if (act === 'fit-area') onFitArea();
+    else if (act === 'zoom') {
+      update({ ui: { ...getState().ui, previewZoom: !getState().ui.previewZoom } });
+      schedule();
+    }
     else if (act === 'eraser-done') setEraser(false);
     else if (act === 'gn-tip') showGoodnotesTip();
     else if (act === 'undo-edit') {

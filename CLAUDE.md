@@ -79,5 +79,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
   Das Goodnotes-Raster hängt nicht am Rand (`geo.gridOrigin`).
 - **Natürlichkeit** steuert zusätzlich: Zeilenanfang wackelt und wandert pro Seite leicht nach rechts
   (nie über den linken Rand; rechts ist dafür `wobbleRoom` reserviert), jedes Wort sitzt minimal höher/tiefer.
+- **Vorschau-Umschalter** (Knopf über der Vorschau, `ui.previewZoom`): „Ganze Seite“ ↔ „Groß“ (volle Breite, scrollen).
+  Wird ausgeblendet, wenn beides gleich aussähe (z.B. Handy).
 - Offen: Goodnotes „Liniert schmal“, „Gepunktet“ und Größe A4 sind NICHT ausgemessen (PDFs fehlen) – nicht raten.
 - Offen: Kopiertes Bild in Goodnotes unscharf – Auflösung auf 24 px/mm erhöht, Bestätigung auf dem iPad fehlt.
