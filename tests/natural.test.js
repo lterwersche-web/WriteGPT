@@ -156,3 +156,36 @@ test('Kaputte Einstellung (Variation fehlt, NaN oder Text): Layout läuft, alle 
     assert.deepEqual(pts, standard, `Variation ${variation} → Standard 50 %`);
   }
 });
+
+// ── Neigung (feste Schräglage) ───────────────────────────────
+test('Neigung: Schrift kippt nach rechts, die Fußpunkte auf der Grundlinie bleiben stehen', () => {
+  const font = fakeFont({ variants: 1 });
+  const calm = { jitter: 0, variation: 0 };
+  const straight = glyphs(lay('nlnl', { ...calm, slant: 0 }, font));
+  const slanted = glyphs(lay('nlnl', { ...calm, slant: 20 }, font));
+  const k = Math.tan((20 * Math.PI) / 180);
+  for (let i = 0; i < 4; i++) {
+    // Hauptstrich der Test-Buchstaben: unten links → oben links → …
+    const a = straight[i].strokes[0].pts, b = slanted[i].strokes[0].pts;
+    const height = a[1] - a[3];
+    assert.ok(height > 1);
+    assert.ok(Math.abs(b[0] - a[0]) < 1e-9, 'unten bleibt der Buchstabe stehen');
+    assert.ok(Math.abs(b[2] - a[2] - k * height) < 1e-6, 'oben wandert er nach rechts');
+    assert.ok(slanted[i].x1 >= Math.max(...slanted[i].strokes.flatMap((s) => s.pts.filter((_, j) => j % 2 === 0))) - 1e-9, 'Kasten umschließt die Striche');
+  }
+});
+
+test('Neigung: negativ kippt nach links; fehlt der Wert oder ist er kaputt, bleibt die Schrift gerade', () => {
+  const font = fakeFont({ variants: 1 });
+  const calm = { jitter: 0, variation: 0 };
+  const topX = (pen) => glyphs(lay('l', { ...calm, ...pen }, font))[0].strokes[0].pts[2];
+  assert.ok(topX({ slant: -15 }) < topX({ slant: 0 }));
+  for (const slant of [undefined, NaN, 'schief']) assert.equal(topX({ slant }), topX({ slant: 0 }));
+});
+
+test('Neigung 25° + 100/100: rechte Kante hält weiterhin', () => {
+  const pen = { ...PEN, ...WILD, slant: 25 };
+  const geo = pageGeometry(pen);
+  const maxX = Math.max(...allPts(lay(LONG, pen)).filter((_, i) => i % 2 === 0));
+  assert.ok(maxX <= geo.width - geo.margin.right, `rechts: ${maxX}`);
+});

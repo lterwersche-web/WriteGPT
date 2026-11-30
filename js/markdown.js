@@ -226,11 +226,66 @@ export function parseInline(src, base = {}) {
   return runs.filter((r) => r.text.length);
 }
 
+// ── Harte Zeilenumbrüche ────────────────────────────────────
+// Text aus PDFs oder E-Mails ist oft nach fester Breite umgebrochen – mitten im Satz.
+// Solche Umbrüche werden wieder zu Leerzeichen. Woran man sie erkennt: Die Zeile ist "voll",
+// d.h. das erste Wort der nächsten Zeile hätte nicht mehr hineingepasst.
+// Kurze eigene Zeilen ("Name: Max") und ein Satz pro Zeile bleiben, wie sie sind.
+
+// Zeilen, die immer für sich stehen: Überschrift, Liste, Zitat, Tabelle, Code-Zaun, Trennlinie, Eingerücktes
+const STANDS_ALONE = /^(\s{2,}|\t|#{1,6}\s|[-*+•●▪◦‣]\s|\d{1,3}[.)]\s|>|\||```|~~~|([-*_])(\s*\2){2,}\s*$)/;
+
+/** Fügt die Zeilen EINES Textblocks zusammen, wo sie nur wegen der Breite umgebrochen wurden */
+function joinWrapped(run) {
+  const t = run.map((l) => l.trim());
+  const width = Math.max(...t.map((l) => l.length)); // so breit war die Vorlage
+  // unter 35 Zeichen: eigene kurze Zeilen · über 160: das sind ganze Absätze
+  if (t.length < 2 || width < 35 || width > 160) return run;
+  const full = t.map((l, k) => k < t.length - 1 && l.length + 1 + t[k + 1].split(/\s+/)[0].length > width);
+  const many = full.filter(Boolean).length >= 2;
+  const out = [t[0]];
+  for (let k = 1; k < t.length; k++) {
+    // Eine einzelne volle Zeile, die mit einem Satzende aufhört, ist kein sicheres Zeichen → Umbruch bleibt
+    if (!full[k - 1] || (!many && /[.!?:]$/.test(t[k - 1]))) {
+      out.push(t[k]);
+      continue;
+    }
+    const prev = out.at(-1);
+    if (/\p{L}-$/u.test(prev)) {
+      // Bindestrich am Zeilenende: vor einem kleinen Buchstaben war es Silbentrennung ("Kohlen-dioxid") → weg
+      out[out.length - 1] = (/^\p{Ll}/u.test(t[k]) ? prev.slice(0, -1) : prev) + t[k];
+    } else {
+      out[out.length - 1] = `${prev} ${t[k]}`;
+    }
+  }
+  return out;
+}
+
+export function unwrapHardBreaks(text) {
+  const lines = text.split('\n');
+  const out = [];
+  let inCode = false;
+  for (let i = 0; i < lines.length; ) {
+    if (/^\s*(```|~~~)/.test(lines[i])) inCode = !inCode;
+    const plain = (l) => l.trim() !== '' && !STANDS_ALONE.test(l);
+    if (inCode || !plain(lines[i])) {
+      out.push(lines[i++]);
+      continue;
+    }
+    let j = i;
+    while (j < lines.length && plain(lines[j])) j++;
+    out.push(...joinWrapped(lines.slice(i, j)));
+    i = j;
+  }
+  return out.join('\n');
+}
+
 // ── Zeilen → Blöcke ─────────────────────────────────────────
 
 export function parseChatText(raw) {
   let text = String(raw ?? '').replace(/\r\n?/g, '\n');
   text = stripEmoji(text);
+  text = unwrapHardBreaks(text);
 
   // Mathe-Formeln: \[ … \], $$ … $$, \( … \)
   text = text

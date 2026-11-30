@@ -52,7 +52,8 @@ als Bild zum Einfügen, als PNG oder als PDF.
 - **Beispiel ausprobieren:** ein Klick zeigt alle Lernzettel-Funktionen.
 - **Tastenkürzel:** ⌘⇧C kopieren · ⌘⇧S PDF · ⌘E Radierer · ⌘Z rückgängig · Esc schließen.
 - Unter **Stift & Papier** stellst du Tintenfarbe, Stiftdicke, Größe, Abstände, **Variation**
-  (wie stark sich gleiche Buchstaben unterscheiden), **Unruhe** (wie unruhig die Schrift auf der Zeile sitzt)
+  (wie stark sich gleiche Buchstaben unterscheiden), **Unruhe** (wie unruhig die Schrift auf der Zeile sitzt),
+  **Neigung** (Schräglage), den Stift (Fineliner, Kuli, Bleistift, Füller)
   und das Papier (blanko, liniert, kariert, gepunktet; A4/A5/Letter) ein.
 - **Neu mischen** würfelt die Zufalls-Schwankungen neu.
 - Alles bleibt **auf deinem Gerät**. Mach in den Einstellungen ab und zu ein **Backup**.

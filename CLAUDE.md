@@ -10,7 +10,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - Reines HTML, CSS und JavaScript (ES-Module). **Kein Framework, kein Build-Schritt, keine Abhängigkeiten.**
 - Daten liegen im Browser (`localStorage`, Schlüssel `writegpt:v1`), Service Worker (`sw.js`) für Offline.
 - Lokal starten: `npm start` → http://localhost:8080 (braucht Node.js)
-- Tests: `npm test` (Node-Testrunner, aktuell 99 Tests in `tests/`)
+- Tests: `npm test` (Node-Testrunner, aktuell 114 Tests in `tests/`)
 - Hosting: GitHub Pages (Settings → Pages → Zweig `claude/bold-faraday-15484t`, Ordner `/ (root)`). `.nojekyll` nicht löschen.
 - Code liegt auf GitHub: `lterwersche-web/WriteGPT`, Zweig `claude/bold-faraday-15484t` (Remote `origin`).
 
@@ -91,6 +91,14 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
   (nie über den linken Rand; rechts ist dafür `wobbleRoom` reserviert), jedes Wort sitzt minimal höher/tiefer.
   Bei Unruhe kommt auch ein Teil dessen zurück, was Auto-Fix zurechtgerückt hat (`fixVariant(...).dy`, max. 0,06).
 - **Zeichnen:** „Weiter“ springt zur nächsten offenen Zeichnung (`nextOpenStep`) – wichtig nach dem Umstellen auf mehr Varianten.
+- **Neigung** (`pen.slant`, Grad, Regler unter „Echtheit“): Das fertige Wort wird um die Grundlinie gekippt
+  (ganz am Ende von `layoutWord`), damit die Abstände am Fuß der Buchstaben gleich bleiben.
+- **Stifte** (`pen.nib`): `fineliner` (gleich dick), `ballpoint` (Kuli), `pencil` (Bleistift, heller über `inkColor`),
+  `fountain` (Füller). Wechselnde Dicke läuft über `nibBuckets(runs, nib)` + `nibWidth(w, stufe, nib)` in `render.js`
+  (Canvas UND PDF nutzen dieselben Stufen). Kuli/Bleistift: dünner An-/Auslauf + leichtes Schwanken (`PEN_FEEL`).
+- **Harte Zeilenumbrüche** (`unwrapHardBreaks` in `markdown.js`): Text aus PDF/E-Mail, der nur wegen der Breite
+  umgebrochen wurde, fließt wieder zusammen (Zeile „voll“ = nächstes Wort hätte nicht mehr gepasst; nur bei
+  Vorlagen-Breite 35–160 Zeichen). Kurze eigene Zeilen, Listen, Überschriften und Code bleiben unberührt.
 - Konzept und Bauplan dazu: `docs/superpowers/specs/2026-11-30-echte-handschrift-design.md`, `docs/superpowers/plans/2026-11-30-echte-handschrift.md`.
 - Offen: Variation/Unruhe sind nur an Test-Schriften abgestimmt (nicht an der echten Schrift des Besitzers).
 - **Vorschau-Umschalter** (Knopf über der Vorschau, `ui.previewZoom`): „Ganze Seite“ ↔ „Groß“ (volle Breite, scrollen).

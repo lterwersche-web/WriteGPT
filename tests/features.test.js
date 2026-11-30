@@ -298,3 +298,77 @@ test('5 Varianten eingestellt, aber nur 3 gezeichnet: Schritte × 5, das Layout 
   assert.deepEqual(l.missingChars, []);
   assert.ok(l.pages[0].strokes.length > 20);
 });
+
+// ── Stifte: Kugelschreiber & Bleistift ───────────────────────
+import { inkColor } from '../js/render.js';
+import { inflateSync } from 'node:zlib';
+
+/** Gerader Strich von 0 bis len mm, ein Punkt alle 0,5 mm; liefert die Dicke an jeder Stelle (Stiftdicke 1) */
+function widthsAlong(nib, len = 20) {
+  const run = [];
+  for (let x = 0; x <= len + 1e-9; x += 0.5) run.push(x, 0);
+  const out = [];
+  for (const [lvl, seg] of nibBuckets([run], nib)) {
+    for (let i = 0; i < seg.length; i += 4) out.push([(seg[i] + seg[i + 2]) / 2, nibWidth(1, lvl, nib)]);
+  }
+  return out.sort((a, b) => a[0] - b[0]);
+}
+
+test('Kugelschreiber: setzt dünn an, läuft dünn aus und bleibt dazwischen fast gleich dick', () => {
+  const w = widthsAlong('ballpoint');
+  assert.equal(w.length, 40, 'jedes Stück kommt genau einmal vor');
+  const mid = w.filter(([x]) => x > 3 && x < 17).map(([, v]) => v);
+  assert.ok(w[0][1] < Math.min(...mid) && w.at(-1)[1] < Math.min(...mid), 'Enden dünner als die Mitte');
+  assert.ok(Math.min(...mid) >= 0.85 && Math.max(...mid) <= 1.15, `Mitte ${Math.min(...mid)}…${Math.max(...mid)}`);
+  assert.ok(w.every(([, v]) => v >= 0.5 && v <= 1.25));
+  assert.deepEqual(widthsAlong('ballpoint'), w, 'gleiche Eingabe → gleiches Bild');
+});
+
+test('Bleistift: schwankt stärker als der Kugelschreiber', () => {
+  const range = (nib) => {
+    const mid = widthsAlong(nib, 60).filter(([x]) => x > 4 && x < 56).map(([, v]) => v);
+    return Math.max(...mid) - Math.min(...mid);
+  };
+  assert.ok(range('pencil') > range('ballpoint') * 1.5, `${range('pencil')} gegen ${range('ballpoint')}`);
+});
+
+test('Kugelschreiber: ein kurzer Punkt (i-Punkt, Satzpunkt) wird nicht dünn', () => {
+  const dot = nibBuckets([[5, 5]], 'ballpoint');
+  const [lvl] = dot.keys();
+  assert.ok(nibWidth(1, lvl, 'ballpoint') >= 0.95);
+  const short = widthsAlong('ballpoint', 1); // 1 mm kurzer Strich
+  assert.ok(Math.max(...short.map(([, v]) => v)) >= 0.9, 'kurzer Strich erreicht fast die volle Dicke');
+});
+
+test('Bleistift ist heller als die gewählte Tinte, die anderen Stifte nehmen sie unverändert', () => {
+  const lum = (hex) => parseInt(hex.slice(1, 3), 16) + parseInt(hex.slice(3, 5), 16) + parseInt(hex.slice(5, 7), 16);
+  assert.ok(lum(inkColor('#1c1c1e', 'pencil')) > lum('#1c1c1e') + 100);
+  assert.match(inkColor('#1c1c1e', 'pencil'), /^#[0-9a-f]{6}$/);
+  for (const nib of ['fineliner', 'fountain', 'ballpoint']) assert.equal(inkColor('#1f4fbf', nib), '#1f4fbf');
+});
+
+/** Seiteninhalt einer PDF als Text (die Inhalte sind gepackt → erst entpacken) */
+function pdfContent(buf) {
+  let out = '';
+  let pos = 0;
+  for (;;) {
+    const a = buf.indexOf('stream\n', pos);
+    if (a < 0) break;
+    const b = buf.indexOf('endstream', a);
+    const raw = buf.subarray(a + 7, b);
+    try { out += inflateSync(raw).toString('latin1') + '\n'; } catch { out += raw.toString('latin1') + '\n'; }
+    pos = b + 9;
+  }
+  return out;
+}
+
+test('PDF: Kugelschreiber und Bleistift schreiben wechselnde Strichdicken', async () => {
+  const widths = async (nib) => {
+    const pen = { ...PEN, nib };
+    const blob = await createPdf(lay('Hallo Welt', pen), pen, { paper: false });
+    const s = pdfContent(Buffer.from(await blob.arrayBuffer()));
+    return new Set([...s.matchAll(/(?:^|\n)([\d.]+) w /g)].map((m) => m[1])).size;
+  };
+  assert.ok((await widths('ballpoint')) >= 3, 'Kuli: mehrere Dicken');
+  assert.ok((await widths('pencil')) >= 4, 'Bleistift: noch mehr Dicken');
+});

@@ -76,3 +76,64 @@ test('Eingerückte Zeile unter Listenpunkt gehört dazu', () => {
   assert.equal(blocks[1].hang, true);
   assert.equal(blocks[1].indent, 1);
 });
+
+// ── Harte Zeilenumbrüche (Text aus PDF, E-Mail …) ────────────
+import { unwrapHardBreaks } from '../js/markdown.js';
+
+const blockTexts = (src) => parseChatText(src).map((b) => (b.runs ? b.runs.map((r) => r.text).join('') : `<${b.type}>`));
+
+test('Umbrüche: nur wegen der Breite umgebrochene Zeilen fließen wieder zusammen', () => {
+  const src = [
+    'Die Photosynthese ist der Prozess, bei dem Pflanzen die Energie',
+    'der Sonne in Zucker umwandeln. Dabei nehmen sie Wasser und Kohlen-',
+    'dioxid auf und geben Sauerstoff ab.',
+    '',
+    'Ohne diesen Vorgang gäbe es kein Leben auf der Erde, denn fast alle',
+    'Lebewesen brauchen den Sauerstoff zum Atmen.',
+  ].join('\n');
+  assert.deepEqual(blockTexts(src), [
+    'Die Photosynthese ist der Prozess, bei dem Pflanzen die Energie der Sonne in Zucker umwandeln. Dabei nehmen sie Wasser und Kohlendioxid auf und geben Sauerstoff ab.',
+    '<blank>',
+    'Ohne diesen Vorgang gäbe es kein Leben auf der Erde, denn fast alle Lebewesen brauchen den Sauerstoff zum Atmen.',
+  ]);
+});
+
+test('Umbrüche: kurze eigene Zeilen bleiben eigene Zeilen', () => {
+  assert.deepEqual(blockTexts('Name: Max\nKlasse: 9b\nDatum: heute'), ['Name: Max', 'Klasse: 9b', 'Datum: heute']);
+});
+
+test('Umbrüche: ein Satz pro Zeile bleibt so (die Zeilen sind nicht "voll")', () => {
+  const src = 'Die Zelle ist der kleinste Baustein des Lebens.\nDas Mitochondrium liefert Energie.\nDer Zellkern enthält die DNA und steuert alle Vorgänge der Zelle.';
+  assert.equal(unwrapHardBreaks(src), src);
+});
+
+test('Umbrüche: ein langer Satz und danach eine kurze Zeile bleiben getrennt (Satz war zu Ende)', () => {
+  const src = 'Das hier ist ein ziemlich langer erster Satz mit vielen Wörtern.\nKurz.';
+  assert.equal(unwrapHardBreaks(src), src);
+});
+
+test('Umbrüche: sehr lange Zeilen sind ganze Absätze und werden nicht verbunden', () => {
+  const long = 'Wort '.repeat(60).trim();
+  const src = `${long}\n${long} und noch mehr\n${long}`;
+  assert.equal(unwrapHardBreaks(src), src);
+});
+
+test('Umbrüche: Listen, Überschriften und Code bleiben unangetastet', () => {
+  const src = [
+    '# Eine Überschrift, die ziemlich lang ist und fast die ganze Zeile füllt',
+    '- Ein Listenpunkt, der ebenfalls ziemlich lang ist und die Zeile füllt',
+    '- Noch ein Listenpunkt, der genauso lang ist wie der Punkt davor hier',
+    '```',
+    'const eineZiemlichLangeZeileCode = "die auf keinen Fall verbunden wird";',
+    'const nochEineZiemlichLangeZeile = "die auch auf keinen Fall dazugehört";',
+    '```',
+  ].join('\n');
+  assert.equal(unwrapHardBreaks(src), src);
+});
+
+test('Umbrüche: Bindestrich am Zeilenende – Silbentrennung verschwindet, echter Bindestrich bleibt', () => {
+  const a = 'In diesem Text geht es um die Photosynthese und um das Kohlen-\ndioxid, das die Pflanzen aus der Luft aufnehmen und dann umwandeln.';
+  assert.ok(unwrapHardBreaks(a).includes('das Kohlendioxid, das'));
+  const b = 'In diesem Text geht es um Unterschiede und um das bekannte Nord-\nSüd-Gefälle, das man in vielen Ländern der Welt beobachten kann heute.';
+  assert.ok(unwrapHardBreaks(b).includes('Nord-Süd-Gefälle'));
+});

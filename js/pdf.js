@@ -7,7 +7,7 @@
 // Vorteil: Die Schrift bleibt VEKTOR → in Goodnotes gestochen scharf,
 // egal wie weit man reinzoomt.
 
-import { strokeRuns, paperPattern, PAPER_COLORS, PAPER_LINE_WIDTH, nibBuckets, nibWidth, MARKER_ALPHA } from './render.js';
+import { strokeRuns, paperPattern, PAPER_COLORS, PAPER_LINE_WIDTH, nibBuckets, nibWidth, variableNib, inkColor, MARKER_ALPHA } from './render.js';
 
 const MM_TO_PT = 72 / 25.4; // PDF rechnet in "Punkt": 1 Zoll = 72 pt
 
@@ -67,16 +67,16 @@ function pageContent(page, geo, pen, withPaper) {
   let lastW = null;
   let lastC = null;
   for (const st of page.strokes) {
-    const c = st.c || pen.color;
+    const c = inkColor(st.c || pen.color, pen.nib);
     if (c !== lastC) {
       out.push(`${hexToRgb(c).join(' ')} RG`);
       lastC = c;
     }
     const runs = strokeRuns(st.pts, st.w);
-    if (pen.nib === 'fountain') {
-      // Füller: jede Dicken-Stufe als eigener Pfad aus kurzen Stücken
-      for (const [lvl, seg] of nibBuckets(runs)) {
-        const parts = [`${num(nibWidth(st.w, lvl) * MM_TO_PT)} w`];
+    if (variableNib(pen.nib)) {
+      // Füller, Kuli, Bleistift: jede Dicken-Stufe als eigener Pfad aus kurzen Stücken
+      for (const [lvl, seg] of nibBuckets(runs, pen.nib)) {
+        const parts = [`${num(nibWidth(st.w, lvl, pen.nib) * MM_TO_PT)} w`];
         for (let i = 0; i < seg.length; i += 4) {
           parts.push(`${IX(seg[i])} ${IY(seg[i + 1])} m ${IX(seg[i + 2])} ${IY(seg[i + 3])} l`);
         }

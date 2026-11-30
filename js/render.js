@@ -2,6 +2,9 @@
 // render.js – Striche & Papier auf ein <canvas> malen
 // ─────────────────────────────────────────────────────────────
 
+import { hash } from './random.js';
+import { smoothNoise } from './variation.js';
+
 // ── Striche in saubere Linien-Stücke ("Runs") verwandeln ─────
 // Warum so aufwendig? Apples Grafik-Engine (Safari, Goodnotes) bekommt
 // Probleme mit sehr vielen winzigen Kurvenstücken und sehr engen Kurven:
@@ -133,12 +136,64 @@ function traceRuns(ctx, runs, scale, ox, oy) {
 const NIB_ANGLE = (-40 * Math.PI) / 180; // Federwinkel (nach rechts oben)
 const NIB_LEVELS = 5;
 
-export function nibWidth(w, level) {
-  return w * (0.35 + (0.95 * level) / NIB_LEVELS);
+// ── Kugelschreiber & Bleistift ───────────────────────────────
+// Ein echter Stift setzt dünn an, wird voll und läuft dünn aus; dazwischen schwankt der Strich leicht.
+//   taper  = so lang sind An- und Auslauf (mm)      low  = Dicke ganz am Ende (Anteil)
+//   wobble = wie stark die Dicke schwankt (Anteil)   wave = Länge einer Schwankung (mm)
+const PEN_FEEL = {
+  ballpoint: { taper: 1.1, low: 0.55, wobble: 0.08, wave: 4 },
+  pencil: { taper: 1.4, low: 0.5, wobble: 0.2, wave: 2.2 },
+};
+const FEEL_LEVELS = 12; // feinere Stufen als beim Füller: 50 % … 125 % in Schritten von ca. 6 %
+
+/** Hat dieser Stift wechselnde Strichdicken? (Fineliner nicht) */
+export const variableNib = (nib) => nib === 'fountain' || !!PEN_FEEL[nib];
+
+export function nibWidth(w, level, nib = 'fountain') {
+  return PEN_FEEL[nib] ? w * (0.5 + (0.75 * level) / FEEL_LEVELS) : w * (0.35 + (0.95 * level) / NIB_LEVELS);
 }
 
-/** Stücke nach Dicken-Stufe sortieren: Map(stufe → [x0,y0,x1,y1, …]) */
-export function nibBuckets(runs) {
+/** Farbe, mit der ein Stift wirklich schreibt: Bleistift ist heller (Graphit deckt nicht voll) */
+export function inkColor(color, nib) {
+  if (nib !== 'pencil' || !/^#[0-9a-f]{6}$/i.test(color)) return color;
+  const mix = (i) => Math.round(parseInt(color.slice(i, i + 2), 16) * 0.7 + 255 * 0.3).toString(16).padStart(2, '0');
+  return `#${mix(1)}${mix(3)}${mix(5)}`;
+}
+
+/** Kuli/Bleistift: Dicke hängt davon ab, WO im Strich ein Stück liegt (Anfang/Ende dünner) + leichtes Schwanken */
+function feelBuckets(runs, feel) {
+  const buckets = new Map();
+  const add = (factor, a, b, c, d) => {
+    const lvl = Math.max(0, Math.min(FEEL_LEVELS, Math.round(((factor - 0.5) / 0.75) * FEEL_LEVELS)));
+    if (!buckets.has(lvl)) buckets.set(lvl, []);
+    buckets.get(lvl).push(a, b, c, d);
+  };
+  let total = 0;
+  for (const run of runs) for (let i = 2; i < run.length; i += 2) total += Math.hypot(run[i] - run[i - 2], run[i + 1] - run[i - 1]);
+  // Kurze Striche (i-Punkt, Komma) bekommen einen kürzeren An-/Auslauf, sonst wären sie insgesamt zu dünn
+  const taper = Math.min(feel.taper, total / 4) || 1;
+  const first = runs[0] ?? [0, 0];
+  const seed = hash(Math.round(first[0] * 50), Math.round(first[1] * 50), Math.round(total * 50));
+  let s = 0;
+  for (const run of runs) {
+    if (run.length === 2) {
+      add(1, run[0], run[1], run[0], run[1]); // einzelner Punkt: volle Dicke
+      continue;
+    }
+    for (let i = 2; i < run.length; i += 2) {
+      const d = Math.hypot(run[i] - run[i - 2], run[i + 1] - run[i - 1]);
+      const mid = s + d / 2;
+      s += d;
+      const edge = Math.max(0, Math.min(1, mid / taper, (total - mid) / taper)); // 0 = ganz am Ende, 1 = mitten im Strich
+      add((feel.low + (1 - feel.low) * edge) * (1 + feel.wobble * smoothNoise(seed, mid / feel.wave)), run[i - 2], run[i - 1], run[i], run[i + 1]);
+    }
+  }
+  return buckets;
+}
+
+/** Stücke nach Dicken-Stufe sortieren: Map(stufe → [x0,y0,x1,y1, …]). nib = 'fountain' | 'ballpoint' | 'pencil' */
+export function nibBuckets(runs, nib = 'fountain') {
+  if (PEN_FEEL[nib]) return feelBuckets(runs, PEN_FEEL[nib]);
   const buckets = new Map();
   const add = (lvl, a, b, c, d) => {
     if (!buckets.has(lvl)) buckets.set(lvl, []);
@@ -160,18 +215,18 @@ export function nibBuckets(runs) {
 /**
  * Zeichnet eine Liste von Strichen (Koordinaten × scale).
  * color = Standardfarbe (ein Strich kann eine eigene Farbe st.c haben)
- * nib   = 'fineliner' (gleich dick) oder 'fountain' (Füller)
+ * nib   = 'fineliner' (gleich dick), 'fountain' (Füller), 'ballpoint' (Kuli) oder 'pencil' (Bleistift)
  */
 export function drawStrokes(ctx, strokes, color, scale, ox = 0, oy = 0, nib = 'fineliner') {
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   for (const st of strokes) {
-    ctx.strokeStyle = st.c || color;
+    ctx.strokeStyle = inkColor(st.c || color, nib);
     const runs = strokeRuns(st.pts, st.w);
-    if (nib === 'fountain') {
-      for (const [lvl, seg] of nibBuckets(runs)) {
-        ctx.lineWidth = nibWidth(st.w, lvl) * scale;
+    if (variableNib(nib)) {
+      for (const [lvl, seg] of nibBuckets(runs, nib)) {
+        ctx.lineWidth = nibWidth(st.w, lvl, nib) * scale;
         ctx.beginPath();
         for (let i = 0; i < seg.length; i += 4) {
           ctx.moveTo((seg[i] - ox) * scale, (seg[i + 1] - oy) * scale);

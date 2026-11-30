@@ -11,7 +11,7 @@ const MAX_DOCS = 40;
 
 export const DEFAULT_PEN = {
   color: '#1c1c1e', // Tintenfarbe
-  nib: 'fineliner', // Stiftart: fineliner (gleich dick) | fountain (Füller: dick-dünn)
+  nib: 'fineliner', // Stift: fineliner (gleich dick) | ballpoint (Kuli) | pencil (Bleistift) | fountain (Füller)
   width: 0.5, // Stiftdicke in mm
   size: 4.5, // Schriftgröße: Grundlinie → Oberlinie in mm
   lineHeight: (25 * 25.4) / 72, // Zeilenabstand in mm – 25 pt = Goodnotes „liniert breit“
@@ -25,6 +25,7 @@ export const DEFAULT_PEN = {
   letterSpacing: 0, // zusätzlicher Buchstabenabstand (in Einheiten)
   wordSpacing: 0.55, // Wortabstand (in Einheiten)
   variation: 0.5, // Variation: wie stark sich die FORM gleicher Buchstaben unterscheidet (0 = exakt wie gezeichnet)
+  slant: 0, // Neigung in Grad: feste Schräglage der ganzen Schrift (rechts = positiv)
   jitter: 0.5, // Unruhe: wie unruhig die Schrift auf der Zeile SITZT (Höhe, Neigung, Größe, Abstände)
   paper: 'lined', // blank | lined | grid | dots
   paperMargin: false, // rote Randlinie wie im Schulheft

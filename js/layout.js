@@ -196,6 +196,8 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
   const lh = pen.lineHeight;
   // Variation = wie stark sich die FORM gleicher Buchstaben unterscheidet (fehlt der Wert oder ist er kaputt: 50 %)
   const vari = typeof pen.variation === 'number' && pen.variation >= 0 ? Math.min(pen.variation, 1) : 0.5;
+  // Neigung = feste Schräglage der ganzen Schrift in Grad (rechts = positiv; fehlt/kaputt → gerade)
+  const slantK = Math.tan((clamp(Number.isFinite(pen.slant) ? pen.slant : 0, -30, 40) * Math.PI) / 180);
   // Unruhe (jit) = wie unruhig die Schrift SITZT. Obergrenze, damit jede Zeile auf ihrer Linie bleibt:
   // Alle Höhen-Verschiebungen zusammen dürfen höchstens B ausmachen (Anteile: Buchstabe 0,45 · Wort 0,1 ·
   // Zeilen-Versatz 0,1 · schiefe Zeile 0,35).
@@ -404,6 +406,20 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
           gone,
         };
       });
+    }
+    // Neigung: Erst jetzt wird das ganze Wort um die Grundlinie gekippt. So bleiben die Abstände am Fuß
+    // der Buchstaben gleich (wie bei echter schräger Schrift), und Verbindungsstriche kippen einfach mit.
+    if (slantK) {
+      for (const list of [out.strokes, out.ghosts]) {
+        for (const st of list) for (let i = 0; i < st.pts.length; i += 2) st.pts[i] -= slantK * st.pts[i + 1];
+      }
+      for (const st of out.strokes) for (let i = 0; i < st.pts.length; i += 2) out.width = Math.max(out.width, st.pts[i]);
+      for (const g of out.glyphs) {
+        if (!isFinite(g.x0)) continue;
+        const a = -slantK * g.y0, b = -slantK * g.y1;
+        g.x0 += Math.min(a, b);
+        g.x1 += Math.max(a, b);
+      }
     }
     return out;
   }
