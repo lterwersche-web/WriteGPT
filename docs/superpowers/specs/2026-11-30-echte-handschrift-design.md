@@ -120,12 +120,24 @@ Richtwerte bei Unruhe 100 % (heute in Klammern):
 Die Regel „Zeilenanfang wackelt und wandert" bleibt wie sie ist. Die rechte Kante bleibt sicher, weil die
 Wortbreite weiter aus den fertig verformten Strichen gemessen wird.
 
-### 4. Auto-Fix lässt kleine Abweichungen stehen
+**Grenze nach oben/unten** *(meine Entscheidung nach der Gegenprüfung)*: Alle Höhen-Verschiebungen der
+Grundlinie zusammen (Drift + schiefe Zeile + Zeilen-Versatz + Wort-Versatz) dürfen höchstens
+**±0,2 × Zeilenabstand** ergeben; was darüber läge, wird gekappt. So bleibt jede Zeile sichtbar auf ihrer
+Linie, stößt nicht an die Nachbarzeile und kann unten nicht aus der Seite laufen. Die „schiefe Zeile" wird
+deshalb über die Zeilenlänge begrenzt, nicht als fester Winkel.
 
-`fixVariant` rückt einen Buchstaben heute immer exakt auf die Grundlinie. Neu: Abweichungen bis
-**0,06 Einheiten** bleiben stehen; größere werden nur bis zu dieser Grenze zurückgeholt. Die Größen-Regel
-(±12 %) wird auf ±18 % gelockert. Verirrte Mini-Striche werden weiter entfernt. Der Schalter
-„Automatisch ausrichten" bleibt.
+### 4. Eigenheiten der Zeichnung bleiben – gesteuert über „Unruhe"
+
+`fixVariant` rückt einen Buchstaben heute immer exakt auf die Grundlinie. Das bleibt so (Verhalten und
+Cache unverändert), aber `fixVariant` **merkt sich, wie weit es verschoben hat**. Das Layout gibt davon
+einen Teil zurück: höchstens **0,06 Einheiten × Unruhe**. So gilt:
+
+- Unruhe 0 % → exakt die heutige, saubere Ausrichtung („0 % = sauber" stimmt wörtlich).
+- Unruhe 100 % → ein Buchstabe, der beim Zeichnen immer etwas höher/tiefer saß, tut das auch im Text
+  (persönliche Eigenheit), grobe Ausreißer bleiben trotzdem begrenzt.
+
+Die Größen-Regel (±12 %) und das Entfernen verirrter Mini-Striche bleiben unverändert.
+Der Schalter „Automatisch ausrichten" bleibt. *(Meine Entscheidung nach der Gegenprüfung.)*
 
 ### 5. Zeichnen: Vorlage raus, bis zu 5 Varianten
 
@@ -133,15 +145,25 @@ Wortbreite weiter aus den fertig verformten Strichen gemessen wird.
   und `GlyphEditor.setTemplate`).
 - Neuer Hinweis beim Zeichnen: „Schreib jede Variante frisch – nicht nachmalen. Kleine Unterschiede sind gewollt."
 - Varianten-Auswahl in Einrichtung und Einstellungen: 1× bis 5×. Standard für neue Schriften bleibt 3×.
-- Wer von 3× auf 5× stellt, zeichnet nur die fehlenden Varianten nach (der vorhandene Ablauf
-  „Weiterzeichnen" deckt das ab).
+- Wer von 3× auf 5× stellt, zeichnet nur die fehlenden Varianten nach. Dafür ändert sich „Weiter":
+  Gibt es **hinter** dem aktuellen Schritt noch offene Zeichnungen, springt „Weiter" zur nächsten offenen
+  (statt stur einen Schritt weiter). Sind keine mehr offen, geht es wie bisher Schritt für Schritt.
+  „Zurück", „Überspringen" und „Von vorne" bleiben unverändert. Bei der ersten Einrichtung ist das
+  dasselbe wie heute, weil dort ohnehin alles Folgende offen ist. *(Meine Entscheidung nach der Gegenprüfung.)*
 - Die Mini-Bilder der Varianten links im Zeichen-Bereich müssen auch mit 5 Stück gut aussehen
   (iPad quer/hoch, Handy).
 
 ### 6. Reihenfolge beim Bauen
 
-Zuerst `variation.js` + neue Drift, dann sofort ein **Vergleichsbild** (alt gegen neu bei Variation/Unruhe
-0 %, 50 %, 100 %) für den Besitzer. Erst danach Feinabstimmung, Regler, Auto-Fix und der Zeichnen-Teil.
+Zuerst `variation.js` + neue Drift, dann ein **Vergleichsbild** (alt gegen neu bei Variation/Unruhe
+0 %, 50 %, 100 %) als Bilddatei für den Besitzer. Es wird **nicht** auf seine Antwort gewartet
+(er hat gesagt: „erst mal baue selbst"); danach folgen Feinabstimmung, Regler und der Zeichnen-Teil.
+
+Abgestimmt wird an drei Test-Schriften, die außerhalb des Repos liegen (Sitzungs-Ordner „scratchpad"):
+`font-EMSReadability.json` (Druckschrift), `font-HersheyScript1.json` (Schreibschrift) und
+`font-messy.json` (krakelig). Die echte Schrift des Besitzers liegt nur auf seinem iPad; er prüft nach dem
+Hochladen dort und meldet, was noch nicht passt. Ein Schrift-Backup von ihm wäre hilfreich, ist aber keine
+Voraussetzung.
 
 ## Dem Erbauer überlassen
 
@@ -160,9 +182,14 @@ Automatische Tests (Node, `tests/`):
 - Mehr Regler → messbar mehr Abweichung (0 < 30 % < 100 %); Verformung bleibt unter einer festen Grenze.
 - Schreibschrift: Verbindungsstrich endet weiterhin am Anfangspunkt des nächsten Buchstabens.
 - „Neu würfeln" eines Wortes lässt alle anderen Wörter unverändert.
-- Text bleibt innerhalb von Bereich/rechter Kante bei Unruhe und Variation 100 %.
-- Auto-Fix: kleine Abweichung bleibt, große wird begrenzt.
-- 5 Varianten: Schritte und Fortschritt stimmen.
+- Text bleibt innerhalb der rechten Kante bei Unruhe und Variation 100 %; die Grundlinie weicht nie mehr
+  als 0,2 × Zeilenabstand ab.
+- Unruhe 0 % → Ausrichtung exakt wie heute; Unruhe 100 % → eine höher gezeichnete Variante sitzt höher,
+  aber höchstens 0,06 Einheiten.
+- 5 Varianten: Schritte und Fortschritt stimmen; „Weiter" springt zur nächsten offenen Zeichnung.
 
 Im Browser (iPad quer/hoch, Handy, Dark Mode): Regler-Wirkung sichtbar, Zeichnen ohne Vorlage,
-5 Mini-Bilder, bestehende Prüfskripte ohne Fehler.
+5 Mini-Bilder. Die Prüfskripte dafür liegen nicht im Repo, sondern im Sitzungs-Ordner
+(`scratchpad/tools/suite.cjs`, `eraser.cjs`, `v12.cjs`, `chars.cjs`; Playwright ist in der Umgebung
+vorinstalliert) und müssen ohne Fehler durchlaufen. `eraser.cjs` und `v12.cjs` prüfen den Vorlage-Knopf
+und werden an dessen Wegfall angepasst.
