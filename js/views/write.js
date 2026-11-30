@@ -714,7 +714,8 @@ export function createWriteView(app) {
         format: (v) => (v > rest ? 'bis unten' : `${v} ${v === 1 ? 'Zeile' : 'Zeilen'} · ${de((v * pen.lineHeight) / 10)} cm`),
         onInput: (v) => setPen({ lineCount: v > rest ? 0 : v }),
       }),
-      slider({ label: 'Abstand von links', min: 0, max: maxIndent, step: 1, value: Math.min(maxIndent, Math.round((pen.indent || 0) / step)), format: (v) => (v === 0 ? 'keiner' : len(v)), onInput: (v) => setPen({ indent: v * step }) }),
+      slider({ label: 'Seitenrand', min: 0, max: 20, step: 0.5, value: pen.sideMargin ?? 3, format: (v) => (v === 0 ? 'keiner' : `${de(v)} mm`), onInput: (v) => setPen({ sideMargin: v }) }),
+      slider({ label: 'Abstand von links', min: 0, max: maxIndent, step: 1, value: Math.min(maxIndent, Math.round((pen.indent || 0) / step)), format: (v) => (v === 0 ? 'keiner zusätzlich' : len(v)), onInput: (v) => setPen({ indent: v * step }) }),
       lineLengthSlider(pen, setPen),
     ];
     // Nach dem Loslassen neu aufbauen: die Regler hängen voneinander ab (z.B. Höhe von Beginn)
@@ -809,6 +810,19 @@ export function createWriteView(app) {
           toggleRow('Papier-Linien im PDF', pen.paperInPdf, (v) => setPen({ paperInPdf: v })),
         ),
         section('Bereich der Seite', areaSection(pen, setPen)),
+        section(
+          'Ausrichtung',
+          segmented(
+            [
+              { value: 'left', label: 'Links' },
+              { value: 'center', label: 'Mitte' },
+              { value: 'right', label: 'Rechts' },
+              { value: 'justify', label: 'Block' },
+            ],
+            pen.align ?? 'left',
+            (v) => setPen({ align: v }),
+          ),
+        ),
         section(
           'Kopfzeile &amp; Seitenzahlen',
           header,

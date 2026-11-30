@@ -10,7 +10,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - Reines HTML, CSS und JavaScript (ES-Module). **Kein Framework, kein Build-Schritt, keine Abhängigkeiten.**
 - Daten liegen im Browser (`localStorage`, Schlüssel `writegpt:v1`), Service Worker (`sw.js`) für Offline.
 - Lokal starten: `npm start` → http://localhost:8080 (braucht Node.js)
-- Tests: `npm test` (Node-Testrunner, aktuell 68 Tests in `tests/`)
+- Tests: `npm test` (Node-Testrunner, aktuell 72 Tests in `tests/`)
 - Hosting: GitHub Pages (Settings → Pages → Zweig `claude/bold-faraday-15484t`, Ordner `/ (root)`). `.nojekyll` nicht löschen.
 - Code liegt auf GitHub: `lterwersche-web/WriteGPT`, Zweig `claude/bold-faraday-15484t` (Remote `origin`).
 
@@ -73,5 +73,11 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
   Vorschau zeigt einen Rahmen (`layout.area`), `layout.overflowLines` löst den Hinweis „Passt nicht“ aus; der Knopf „Schrift anpassen“
   (`fitSizeToArea`) verkleinert nur die Schriftgröße, nie den Zeilenabstand.
   Beim Kopieren (`continuous`) zählt nur die Breite.
+- **Seitenrand & Ausrichtung** (Seite-Tab): `pen.sideMargin` (mm, Standard 3, 0 = bis an die Kante; ohne Wert
+  gilt der Format-Standard) und `pen.align` (left/center/right/justify). Blocksatz zieht nur fast volle
+  Zeilen auseinander (max. 15 % Lücke), die letzte Zeile eines Absatzes bleibt links.
+  Das Goodnotes-Raster hängt nicht am Rand (`geo.gridOrigin`).
+- **Natürlichkeit** steuert zusätzlich: Zeilenanfang wackelt und wandert pro Seite leicht nach rechts
+  (nie über den linken Rand; rechts ist dafür `wobbleRoom` reserviert), jedes Wort sitzt minimal höher/tiefer.
 - Offen: Goodnotes „Liniert schmal“, „Gepunktet“ und Größe A4 sind NICHT ausgemessen (PDFs fehlen) – nicht raten.
 - Offen: Kopiertes Bild in Goodnotes unscharf – Auflösung auf 24 px/mm erhöht, Bestätigung auf dem iPad fehlt.

@@ -50,17 +50,25 @@ const HEADING_SCALE = { h1: 1.45, h2: 1.25, h3: 1.1 };
 /** Seitengröße + Ränder in mm */
 export function pageGeometry(pen) {
   const f = PAGE_FORMATS[pen.format] ?? PAGE_FORMATS.A4;
-  if (pen.format === 'GN') {
-    // Goodnotes legt Linien & Kästchen auf Vielfache des Abstands ab der Ecke oben links.
-    // Ränder = Zeilenabstand → unsere Linien und Grundlinien landen genau darauf.
-    const lh = pen.lineHeight;
-    return { width: f.width, height: f.height, margin: { top: lh, right: 8, bottom: 4, left: lh } };
-  }
+  const gn = pen.format === 'GN';
   const k = f.width / 210; // A5 bekommt kleinere Ränder
+  // Goodnotes legt Linien & Kästchen auf Vielfache des Abstands ab der Ecke oben links.
+  // Oberer Rand = Zeilenabstand → unsere Grundlinien landen genau auf den Linien.
+  const margin = gn
+    ? { top: pen.lineHeight, right: 8, bottom: 4, left: pen.lineHeight }
+    : { top: 22 * k, right: 14 * k, bottom: 14 * k, left: 18 * k };
+  // Seitenrand links/rechts einstellbar (ohne Angabe: Standard des Formats)
+  if (pen.sideMargin >= 0) {
+    // Mit Heft-Randlinie braucht es links Platz für die Linie
+    margin.left = pen.paperMargin ? Math.max(pen.sideMargin, 18 * k) : pen.sideMargin;
+    margin.right = pen.sideMargin;
+  }
   return {
     width: f.width,
     height: f.height,
-    margin: { top: 22 * k, right: 14 * k, bottom: 14 * k, left: 18 * k },
+    margin,
+    // Hier beginnt das Kästchen-/Punkte-Raster. Goodnotes: immer in der Ecke, egal wie breit der Rand ist.
+    gridOrigin: gn ? [0, 0] : [margin.left, margin.top],
   };
 }
 
@@ -177,14 +185,19 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
   const pageLeft = margin.left;
   const fullRight = geo.width - margin.right;
   const left = Math.min(pageLeft + Math.max(0, pen.indent || 0), fullRight - 20);
-  const right = pen.lineLength > 0 ? Math.min(fullRight, left + pen.lineLength) : fullRight;
+  const jit = clamp(pen.jitter, 0, 1);
+  // Echte Handschrift beginnt nicht jede Zeile an exakt derselben Stelle: Der Zeilenanfang
+  // wackelt leicht und wandert nach unten hin etwas nach rechts. Dafür halten wir rechts Platz frei.
+  const wobbleRoom = 0.35 * pen.size * jit;
+  const areaRight = pen.lineLength > 0 ? Math.min(fullRight, left + pen.lineLength) : fullRight; // eingestelltes Zeilenende
+  const right = areaRight - wobbleRoom; // hier wird wirklich umgebrochen
+  const align = pen.align ?? 'left';
   const lh = pen.lineHeight;
   const total = pageLines(pen);
   // Beim Kopieren (continuous) zählt nur die Breite – das Bild wird eh zugeschnitten
   const first = continuous ? 0 : clamp(pen.startLine || 0, 0, total - 1);
   const maxLines = continuous ? Infinity : pen.lineCount > 0 ? Math.min(total, first + pen.lineCount) : total;
   const style = STYLES[font.style] ?? STYLES.print;
-  const jit = clamp(pen.jitter, 0, 1);
   const seed = pen.seed >>> 0;
   const erased = edits?.erased ?? {};
   const reroll = edits?.reroll ?? {};
@@ -208,6 +221,8 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
     const continueBox = !!box;
     if (box) closeBox();
     page = { strokes: [], ghosts: [], missing: [], glyphs: [], markers: [], lines: 0 };
+    // Wie stark der linke Rand auf dieser Seite nach rechts wandert (pro Seite anders)
+    page.drift = rng(hash(seed, 0x99, pages.length))() * 0.25;
     pages.push(page);
     lineNo = first;
     if (continueBox) box = { page, from: first };
@@ -394,15 +409,17 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
     // Ganze Zeile minimal schief + leicht verschoben (wie echt)
     const slope = jit * R(-0.0045, 0.0045);
     const lift = jit * R(-0.04, 0.04) * pen.size;
-    const map = (x, y) => [x, baseY + y + lift + slope * (x - left)];
+    // Zeilenanfang: kleines Wackeln + langsames Wandern nach rechts (nie über den linken Rand hinaus)
+    const nudge = jit * pen.size * (R(0, 0.1) + page.drift * (((lineNo - first) % total) / total));
+    const map = (x, y) => [x + nudge, baseY + y + lift + slope * (x - left)];
 
     const lineRecs = [];
-    for (const { word, x } of items) {
-      // Boxen der Zeichen auf die Seite übertragen
+    for (const { word, x, dy = 0 } of items) {
+      // Boxen der Zeichen auf die Seite übertragen (dy = jedes Wort sitzt minimal höher/tiefer)
       const recs = new Map();
       for (const gl of word.glyphs) {
-        const [ax, ay] = map(gl.x0 + x, gl.y0);
-        const [bx, by] = map(gl.x1 + x, gl.y1);
+        const [ax, ay] = map(gl.x0 + x, gl.y0 + dy);
+        const [bx, by] = map(gl.x1 + x, gl.y1 + dy);
         const pg = { ...gl, x0: ax, x1: bx, y0: Math.min(ay, by), y1: Math.max(ay, by), strokes: [] };
         recs.set(gl, pg);
         page.glyphs.push(pg);
@@ -412,7 +429,7 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
         for (const st of list) {
           const pts = new Array(st.pts.length);
           for (let i = 0; i < pts.length; i += 2) {
-            const [X, Y] = map(st.pts[i] + x, st.pts[i + 1]);
+            const [X, Y] = map(st.pts[i] + x, st.pts[i + 1] + dy);
             pts[i] = X;
             pts[i + 1] = Y;
           }
@@ -424,7 +441,7 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
       place(word.strokes, page.strokes);
       place(word.ghosts, page.ghosts);
       for (const m of word.missing) {
-        const [X, Y] = map(m.x + x, m.y);
+        const [X, Y] = map(m.x + x, m.y + dy);
         page.missing.push({ x: X, y: Y, w: m.w, h: m.h, ch: m.ch });
       }
     }
@@ -549,7 +566,7 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
     if (block.bullet) {
       key += block.bullet;
       const bw = bulletWord(block.bullet, sizeH, color);
-      if (bw) items.push({ word: bw, x: indentX });
+      if (bw) items.push({ word: bw, x: indentX, bullet: true });
       textX = indentX + Math.max((bw?.width ?? 0) + pen.size * 0.5, pen.size);
     } else if (block.hang) {
       textX = indentX + pen.size;
@@ -561,12 +578,25 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
     let lineStart = textX;
     let hasText = false;
 
-    const flush = () => {
-      // Überschrift zentrieren: ganze Zeile in die Mitte schieben
+    // last = letzte Zeile des Absatzes (wird beim Blocksatz nicht auseinandergezogen)
+    const flush = (last = false) => {
+      // Ausrichtung: freien Platz rechts verteilen
+      const free = right - x;
+      const mode = isHeading ? (pen.centerHeadings ? 'center' : align === 'justify' ? 'left' : align) : align;
       let shift = 0;
-      if (isHeading && pen.centerHeadings && hasText) {
-        shift = (left + right) / 2 - (lineStart + x) / 2;
-        for (const it of items) it.x += shift;
+      if (hasText && free > 0) {
+        if (mode === 'center') shift = free / 2;
+        else if (mode === 'right') shift = free;
+        else if (mode === 'justify' && !last) {
+          // Blocksatz: Platz gleichmäßig auf die Wortabstände verteilen.
+          // Nur wenn die Zeile schon fast voll ist – sonst entstehen riesige Lücken.
+          const text = items.filter((it) => !it.bullet);
+          if (text.length > 1 && free < (right - lineStart) * 0.15) {
+            text.forEach((it, i) => (it.x += (free * i) / (text.length - 1)));
+            x = right;
+          }
+        }
+        if (shift) for (const it of items) it.x += shift;
       }
       const extra = isHeading && hasText
         ? { line: { x0: lineStart - 0.05 * sizeH + shift, x1: x + 0.08 * sizeH + shift, y: 0.3 * sizeH }, lineColor: color }
@@ -582,6 +612,7 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
       if (!chars.length) continue;
       const R = rangeFn(rng(hash(seed, 0x77, chars[0].idx)));
       const gap = (pen.wordSpacing + jit * R(-0.06, 0.06)) * sizeH;
+      const dy = jit * R(-0.03, 0.03) * sizeH; // jedes Wort sitzt minimal höher oder tiefer
       let word = layoutWord(chars, sizeH, w0, w1, color);
 
       // Passt nicht mehr in die Zeile → neue Zeile
@@ -593,7 +624,7 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
         let k = rest.length - 1;
         let part = layoutWord(rest.slice(0, k), sizeH, w0, w1, color);
         while (k > 1 && part.width > right - x) part = layoutWord(rest.slice(0, --k), sizeH, w0, w1, color);
-        items.push({ word: part, x });
+        items.push({ word: part, x, dy });
         x += part.width;
         hasText = true;
         flush();
@@ -602,11 +633,11 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
       }
 
       if (hasText) x += gap;
-      items.push({ word, x });
+      items.push({ word, x, dy });
       x += word.width;
       hasText = true;
     }
-    flush();
+    flush(true);
     prevType = block.type;
   }
 
@@ -634,8 +665,8 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
 
   // Bereich für den Rahmen in der Vorschau (null = ganze Seite)
   const vertical = !continuous && (first > 0 || maxLines < total);
-  const area = vertical || left > pageLeft || right < fullRight
-    ? { x0: left, x1: right, y0: margin.top + first * lh, y1: margin.top + (continuous ? total : maxLines) * lh }
+  const area = vertical || left > pageLeft || areaRight < fullRight
+    ? { x0: left, x1: areaRight, y0: margin.top + first * lh, y1: margin.top + (continuous ? total : maxLines) * lh }
     : null;
   // Passt der Text nicht in den Bereich? → Zeilen zählen, die auf Folgeseiten gerutscht sind
   const overflowLines = vertical ? pages.slice(1).reduce((sum, p) => sum + Math.max(0, p.lines - first), 0) : 0;

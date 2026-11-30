@@ -237,8 +237,9 @@ export function paperPattern(geo, pen) {
     }
   } else if (pen.paper === 'grid' || pen.paper === 'dots') {
     const g = lh / 2;
-    const y0 = margin.top % g;
-    const x0 = margin.left % g;
+    const [ox, oy] = geo.gridOrigin ?? [margin.left, margin.top];
+    const y0 = oy % g;
+    const x0 = ox % g;
     if (pen.paper === 'grid') {
       for (let y = y0; y <= height; y += g) lines.push([0, y - e, width, y - e]);
       for (let x = x0; x <= width; x += g) lines.push([x - e, 0, x - e, height]);

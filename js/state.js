@@ -20,6 +20,8 @@ export const DEFAULT_PEN = {
   startLine: 0, // Text beginnt in dieser Zeile (0 = ganz oben)
   lineCount: 0, // so viele Zeilen darf der Text haben (0 = bis unten)
   indent: 0, // Abstand vom linken Rand in mm
+  sideMargin: 3, // Seitenrand links und rechts in mm (0 = bis ganz an die Kante)
+  align: 'left', // Ausrichtung: left | center | right | justify (Blocksatz)
   letterSpacing: 0, // zusätzlicher Buchstabenabstand (in Einheiten)
   wordSpacing: 0.55, // Wortabstand (in Einheiten)
   jitter: 0.6, // Natürlichkeit 0…1

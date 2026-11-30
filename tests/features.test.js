@@ -195,3 +195,58 @@ test('Schrift anpassen: größte Größe, die in den Bereich passt', async () =>
   assert.equal(fitSizeToArea(parseChatText('Kurz'), font, pen), pen.size);
   assert.equal(fitSizeToArea(parseChatText('Wort '.repeat(3000)), font, pen), null);
 });
+
+test('Seitenrand: 0 = Text beginnt direkt an der Kante; Goodnotes-Raster bleibt gleich', async () => {
+  const { paperPattern } = await import('../js/render.js');
+  const { PT, GOODNOTES_LINE } = await import('../js/layout.js');
+  const l = lay('Hallo Welt', { jitter: 0, sideMargin: 0 });
+  assert.ok(Math.abs(Math.min(...l.pages[0].glyphs.map((g) => g.x0))) < 0.01);
+  assert.equal(pageGeometry({ ...PEN, sideMargin: 5 }).margin.right, 5);
+  // Kästchen liegen weiter auf Vielfachen von 16 pt, egal wie breit der Rand ist
+  const pen = { ...PEN, format: 'GN', paper: 'grid', lineHeight: GOODNOTES_LINE.grid, sideMargin: 3 };
+  const vs = paperPattern(pageGeometry(pen), pen).lines.filter((x) => x[0] === x[2]).map((x) => Math.round((x[0] / PT) * 100) / 100).filter((v) => v > 0);
+  assert.deepEqual(vs.slice(0, 3), [15.75, 31.75, 47.75]);
+});
+
+test('Ausrichtung: rechts, Mitte und Blocksatz', () => {
+  const text = 'Ein Satz mit einigen Wörtern für mehrere Zeilen im Absatz. '.repeat(3);
+  const geo = pageGeometry(PEN);
+  const R = geo.width - geo.margin.right;
+  const lineEnds = (l) => {
+    const by = new Map(); // Zeile (y gerundet) → rechtes Ende
+    for (const g of l.pages[0].glyphs) {
+      const key = Math.round((g.y0 + g.y1) / 2 / PEN.lineHeight);
+      by.set(key, Math.max(by.get(key) ?? -Infinity, g.x1));
+    }
+    return [...by.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+  };
+  const left = lineEnds(lay(text, { jitter: 0 }));
+  assert.ok(left.some((x) => x < R - 3), 'linksbündig: Zeilen enden unterschiedlich');
+  for (const x of lineEnds(lay(text, { jitter: 0, align: 'right' }))) assert.ok(Math.abs(x - R) < 0.01);
+  const block = lineEnds(lay(text, { jitter: 0, align: 'justify' }));
+  for (const x of block.slice(0, -1)) assert.ok(Math.abs(x - R) < 0.01, `Blocksatz-Zeile endet bei ${x}`);
+  assert.ok(block.at(-1) < R - 3, 'letzte Zeile bleibt linksbündig');
+  const c = lay('Mitte', { jitter: 0, align: 'center' }).pages[0].glyphs;
+  const mid = (Math.min(...c.map((g) => g.x0)) + Math.max(...c.map((g) => g.x1))) / 2;
+  assert.ok(Math.abs(mid - (geo.margin.left + R) / 2) < 0.01);
+});
+
+test('Natürlichkeit: Zeilenanfänge wackeln leicht, bleiben aber im Rand', () => {
+  const text = 'Ein Satz mit einigen Wörtern für mehrere Zeilen im Absatz. '.repeat(6);
+  const geo = pageGeometry(PEN);
+  const starts = (l) => {
+    const by = new Map();
+    for (const g of l.pages[0].glyphs) {
+      const key = Math.round((g.y0 + g.y1) / 2 / PEN.lineHeight);
+      by.set(key, Math.min(by.get(key) ?? Infinity, g.x0));
+    }
+    return [...by.values()];
+  };
+  const clean = starts(lay(text, { jitter: 0 }));
+  assert.ok(clean.every((x) => Math.abs(x - geo.margin.left) < 0.01), 'ohne Natürlichkeit: exakt am Rand');
+  const natural = starts(lay(text, { jitter: 1 }));
+  assert.ok(new Set(natural.map((x) => x.toFixed(2))).size > 3, 'mit Natürlichkeit: unterschiedliche Anfänge');
+  assert.ok(natural.every((x) => x >= geo.margin.left - 0.01 && x <= geo.margin.left + 0.35 * PEN.size + 0.01));
+  const maxX = Math.max(...lay(text, { jitter: 1 }).pages[0].glyphs.map((g) => g.x1));
+  assert.ok(maxX <= geo.width - geo.margin.right + 0.01, 'rechts nie über den Rand');
+});
