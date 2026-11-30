@@ -2139,6 +2139,10 @@ input[type='range']::-moz-range-thumb {
   .variant-thumbs {
     grid-column: 1 / -1;
     grid-row: auto;
+    /* Handy: alle Varianten (bis 5) in EINER Reihe, damit das Zeichenfeld nicht nach unten rutscht */
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
   }
 
   .char-hint {

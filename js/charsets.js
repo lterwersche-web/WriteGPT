@@ -142,6 +142,16 @@ export function buildSteps(font) {
   return steps;
 }
 
+/**
+ * Wohin springt "Weiter"? Zur nächsten noch offenen Zeichnung HINTER dem aktuellen Schritt.
+ * Ist dahinter nichts mehr offen, geht es einfach einen Schritt weiter.
+ * (Wichtig, wenn man später von 3 auf 5 Varianten stellt: Man landet nur bei den neuen.)
+ */
+export function nextOpenStep(steps, isDone, from) {
+  for (let i = from + 1; i < steps.length; i++) if (!isDone(steps[i])) return i;
+  return from + 1;
+}
+
 /** Zu welchem Set gehört ein Zeichen? (null = gibt's in keinem Set) */
 export function setForChar(ch) {
   return CHAR_SETS.find((set) => set.chars.includes(ch)) ?? null;

@@ -134,7 +134,7 @@ export function createSettingsView(app) {
       ),
     );
     el.querySelector('.slot-variants').append(
-      segmented([1, 2, 3].map((v) => ({ value: v, label: `${v}×` })), font.variants, (v) => setFont({ variants: Number(v) }), { small: true }),
+      segmented([1, 2, 3, 4, 5].map((v) => ({ value: v, label: `${v}×` })), font.variants, (v) => setFont({ variants: Number(v) }), { small: true }),
     );
 
     el.querySelector('.slot-autofix').append(

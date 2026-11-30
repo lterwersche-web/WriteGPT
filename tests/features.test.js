@@ -276,3 +276,25 @@ test('<u>Text</u> wird unterstrichen (ein Strich mehr als ohne)', () => {
   const strokes = (t) => lay(t, { jitter: 0 }).pages[0].strokes.length;
   assert.equal(strokes('Das ist <u>sehr wichtig</u>.'), strokes('Das ist sehr wichtig.') + 1);
 });
+
+// ── Zeichnen: bis zu 5 Varianten, „Weiter" springt zur nächsten offenen Zeichnung ──
+import { nextOpenStep, buildSteps } from '../js/charsets.js';
+
+test('nextOpenStep: springt zur nächsten offenen Zeichnung, sonst einen Schritt weiter', () => {
+  const steps = [['a', 0], ['a', 1], ['a', 2], ['b', 0], ['b', 1], ['b', 2]].map(([ch, variant]) => ({ ch, variant }));
+  const done = new Set(['a0', 'a1', 'b0']);
+  const isDone = (s) => done.has(s.ch + s.variant);
+  assert.equal(nextOpenStep(steps, isDone, 0), 2); // a₁ ist fertig → weiter zu a₂ (offen)
+  assert.equal(nextOpenStep(steps, isDone, 2), 4); // b₀ ist fertig → überspringen
+  assert.equal(nextOpenStep(steps, isDone, 4), 5);
+  assert.equal(nextOpenStep(steps, () => true, 1), 2, 'alles fertig → einfach ein Schritt weiter');
+  assert.equal(nextOpenStep(steps, isDone, 5), 6, 'hinter dem letzten Schritt: Aufrufer zeigt „Fertig"');
+});
+
+test('5 Varianten eingestellt, aber nur 3 gezeichnet: Schritte × 5, das Layout nutzt die vorhandenen', () => {
+  const font = { ...fakeFont({ variants: 3 }), variants: 5 };
+  assert.equal(buildSteps(font).length, buildSteps({ ...font, variants: 1 }).length * 5);
+  const l = layoutDocument(parseChatText('Hallo Welt, alles da'), font, { ...PEN, jitter: 1, variation: 1 });
+  assert.deepEqual(l.missingChars, []);
+  assert.ok(l.pages[0].strokes.length > 20);
+});

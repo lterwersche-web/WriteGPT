@@ -81,7 +81,6 @@ function defaults() {
     docId: doc.id,
     ui: {
       eraseMode: 'gap', // Radierer: 'gap' = Lücke lassen, 'close' = zusammenrücken
-      showTemplate: true, // beim Zeichnen die vorherige Variante blass zeigen
       onboarded: false, // Kurzanleitung schon gesehen?
       penTab: 'pen', // zuletzt geöffneter Tab in "Stift & Papier"
       previewZoom: false, // Vorschau: false = ganze Seite sichtbar, true = groß (volle Breite)
