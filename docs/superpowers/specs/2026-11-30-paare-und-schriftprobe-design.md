@@ -61,8 +61,9 @@ vergleicht künftig ganze Einträge. `layoutWord` fasst die Zeichen vorher zu Ei
 - Stiftdruck aufzeichnen.
 - Paare über Wortgrenzen hinweg.
 
-## Offene Entscheidungen des Besitzers
+## Entscheidungen des Besitzers (30.11.2026)
 
-1. Welche Paare sind vorgegeben, und kann man eigene hinzufügen?
-2. Schriftprobe: Werte erst zeigen und bestätigen lassen, oder sofort übernehmen?
-3. Reihenfolge.
+1. **Paare:** kleine Liste vorgegeben (`ch sch ck st ei ie en er`), dazu eigene Paare zum Eintippen
+   (im selben Feld wie „Eigene Zeichen"; 2–3 Buchstaben = Paar).
+2. **Schriftprobe:** gemessene Werte zeigen, erst nach „Übernehmen" einstellen.
+3. **Reihenfolge:** erst Schriftprobe, dann Paare. Beides freigegeben.
