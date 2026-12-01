@@ -10,7 +10,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - Reines HTML, CSS und JavaScript (ES-Module). **Kein Framework, kein Build-Schritt, keine Abhängigkeiten.**
 - Daten liegen im Browser (`localStorage`, Schlüssel `writegpt:v1`), Service Worker (`sw.js`) für Offline.
 - Lokal starten: `npm start` → http://localhost:8080 (braucht Node.js)
-- Tests: `npm test` (Node-Testrunner, aktuell 137 Tests in `tests/`)
+- Tests: `npm test` (Node-Testrunner, aktuell 138 Tests in `tests/`)
 - Hosting: GitHub Pages (Settings → Pages → Zweig `claude/bold-faraday-15484t`, Ordner `/ (root)`). `.nojekyll` nicht löschen.
 - Code liegt auf GitHub: `lterwersche-web/WriteGPT`, Zweig `claude/bold-faraday-15484t` (Remote `origin`).
 
@@ -100,6 +100,11 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - **Harte Zeilenumbrüche** (`unwrapHardBreaks` in `markdown.js`): Text aus PDF/E-Mail, der nur wegen der Breite
   umgebrochen wurde, fließt wieder zusammen (Zeile „voll“ = nächstes Wort hätte nicht mehr gepasst; nur bei
   Vorlagen-Breite 35–160 Zeichen). Kurze eigene Zeilen, Listen, Überschriften und Code bleiben unberührt.
+- **Finger oder Stift** (`js/editor.js`): Wurde auf dem Gerät einmal ein Apple Pencil benutzt (`writegpt:pen-seen`),
+  ignoriert das Zeichenfeld Finger – sonst malt der Handballen mit. Der Schalter „Finger“ (`writegpt:finger`,
+  `setFingerAllowed`) erlaubt das Zeichnen per Finger wieder; setzt ein Stift auf, geht er von selbst aus.
+  `touchBlocked(pointerType)` ist die eine Stelle, die das entscheidet (Zeichenfeld, Schriftprobe, Radierer).
+  Den Schalter gibt es im Zeichenfeld und im Fenster „Schriftprobe“; er ist versteckt, solange nie ein Stift benutzt wurde.
 - **Buchstaben-Paare** (Set `pairs`: `ch sch ck st ei ie en er`, dazu `font.customPairs`): Ein Paar ist ein normaler
   Eintrag in `font.glyphs` mit mehreren Buchstaben als Schlüssel. ACHTUNG: `chars` dieses Sets ist eine LISTE – immer
   `[...set.chars]` benutzen, nie `set.chars.includes(text)` auf Text-Sets (Teiltext-Falle, siehe `setForChar`).

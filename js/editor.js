@@ -31,14 +31,44 @@ export function markPenSeen() {
   } catch {}
 }
 
+// ── Mit dem Finger zeichnen ──────────────────────────────────
+// Wurde einmal ein Stift benutzt, ignoriert das Zeichenfeld Finger – sonst malt der Handballen mit.
+// Wer (gerade) keinen Stift hat, schaltet mit "Finger" das Zeichnen per Finger wieder ein.
+// Sobald wieder ein Stift aufsetzt, geht der Schalter von selbst aus (Handballen-Schutz ist zurück).
+const FINGER_KEY = 'writegpt:finger';
+let fingerAllowed = false;
+try {
+  fingerAllowed = localStorage.getItem(FINGER_KEY) === '1';
+} catch {}
+let penThisSession = false; // wurde seit dem Öffnen der App schon mit dem Stift gezeichnet?
+
+export function isFingerAllowed() {
+  return fingerAllowed;
+}
+
+export function setFingerAllowed(on) {
+  fingerAllowed = !!on;
+  try {
+    localStorage.setItem(FINGER_KEY, fingerAllowed ? '1' : '0');
+  } catch {}
+}
+
+/** Wird diese Berührung ignoriert? (Finger nach Stift-Benutzung – außer der Schalter "Finger" ist an) */
+export function touchBlocked(pointerType) {
+  return pointerType === 'touch' && penSeen && !fingerAllowed;
+}
+
 export class GlyphEditor {
   /**
    * box    = Größe des Feldes in Einheiten { width, top, bottom } – Standard: das Zeichenfeld für EIN Zeichen
    * labels = Hilfslinien beschriften? (Bei langen Schreibzeilen stören die Wörter am Zeilenanfang.)
+   * onFinger(grund) = Bescheid sagen: 'ignored' = ein Finger wurde ignoriert (Tipp anzeigen),
+   *                   'off' = der Schalter "Finger" ging aus, weil wieder ein Stift benutzt wird
    */
-  constructor(host, { onChange, box = BOX, labels = true } = {}) {
+  constructor(host, { onChange, box = BOX, labels = true, onFinger } = {}) {
     this.host = host;
     this.onChange = onChange;
+    this.onFinger = onFinger;
     this.box = { ...box, height: box.bottom - box.top };
     this.labels = labels;
     this.strokes = []; // fertige Striche
@@ -71,9 +101,20 @@ export class GlyphEditor {
   }
 
   down(e) {
-    // Handballen-Erkennung: Sobald ein Stift benutzt wurde, Finger ignorieren
-    if (e.pointerType === 'pen') markPenSeen();
-    if (isPenSeen() && e.pointerType === 'touch') return;
+    // Handballen-Erkennung: Sobald ein Stift benutzt wurde, Finger ignorieren (außer "Finger" ist eingeschaltet)
+    if (e.pointerType === 'pen') {
+      markPenSeen();
+      penThisSession = true;
+      if (fingerAllowed) {
+        setFingerAllowed(false); // Stift ist wieder da → Handballen-Schutz wieder an
+        this.onFinger?.('off');
+      }
+    }
+    if (touchBlocked(e.pointerType)) {
+      // Kein Stift in dieser Sitzung? Dann will hier wohl jemand mit dem Finger zeichnen → Tipp anzeigen
+      if (!penThisSession) this.onFinger?.('ignored');
+      return;
+    }
     if (this.pointerId !== null) {
       // Der Stift gewinnt immer: Hat der Handballen schon einen "Strich"
       // angefangen, wird der verworfen und der Stift zeichnet.

@@ -8,7 +8,7 @@
 
 import { getState, update, subscribe, setGlyph, getGlyph } from '../state.js';
 import { CHAR_SETS, buildSteps, nextOpenStep, describeChar, setForChar, canDraw, isPair, addCustomChars, SAMPLE_TEXT } from '../charsets.js';
-import { GlyphEditor, drawThumb } from '../editor.js';
+import { GlyphEditor, drawThumb, isPenSeen, isFingerAllowed, setFingerAllowed } from '../editor.js';
 import { STYLES, layoutDocument } from '../layout.js';
 import { parseChatText } from '../markdown.js';
 import { drawStrokes, contentBounds } from '../render.js';
@@ -38,6 +38,7 @@ export function createFontView(app) {
   let step = 0;
   let steps = [];
   let editor = null;
+  let fingerHintShown = false;
 
   const font = () => getState().font;
   const isDone = (s) => !!getGlyph(s.ch, s.variant);
@@ -213,6 +214,7 @@ export function createFontView(app) {
             <div class="pad-head">
               <span class="muted pad-label">Zeichne hier</span>
               <div class="head-actions">
+                <button class="btn btn-ghost btn-sm" data-act="finger" aria-pressed="false" title="Mit dem Finger zeichnen (ohne Apple Pencil)">${icon('finger')}<span>Finger</span></button>
                 <button class="btn btn-ghost btn-sm" data-act="undo">${icon('undo')}<span>Rückgängig</span></button>
                 <button class="btn btn-ghost btn-sm" data-act="clear">${icon('trash')}<span>Leeren</span></button>
               </div>
@@ -236,7 +238,17 @@ export function createFontView(app) {
         setGlyph(s.ch, s.variant, editor.getData());
         paintDrawState();
       },
+      onFinger: (why) => {
+        paintFinger();
+        if (why === 'off') toast('Stift erkannt – „Finger“ ist wieder aus.', 'info');
+        else if (!fingerHintShown) {
+          // nur einmal erklären, warum der Finger gerade nichts zeichnet
+          fingerHintShown = true;
+          toast('Dein Finger wird ignoriert, weil hier schon ein Apple Pencil benutzt wurde. Tippe auf „Finger“, um mit dem Finger zu zeichnen.', 'info', 6000);
+        }
+      },
     });
+    paintFinger();
 
     const jump = el.querySelector('.jump input');
     jump.addEventListener('input', () => {
@@ -267,6 +279,15 @@ export function createFontView(app) {
     editor.setHint(n > 1 && s.variant > 0 ? 'Frisch schreiben – nicht nachmalen' : '');
     paintThumbs();
     paintDrawState();
+  }
+
+  /** Schalter "Finger": nur zeigen, wenn ein Stift benutzt wurde (sonst zeichnet der Finger sowieso) */
+  function paintFinger() {
+    const btn = el.querySelector('[data-act="finger"]');
+    if (!btn) return;
+    btn.hidden = !isPenSeen();
+    btn.classList.toggle('active', isFingerAllowed());
+    btn.setAttribute('aria-pressed', isFingerAllowed());
   }
 
   function paintThumbs() {
@@ -427,6 +448,11 @@ export function createFontView(app) {
     if (!btn || btn.disabled) return;
     const act = btn.dataset.act;
     if (act === 'setup') renderSetup();
+    else if (act === 'finger') {
+      setFingerAllowed(!isFingerAllowed());
+      paintFinger();
+      toast(isFingerAllowed() ? 'Du kannst jetzt mit dem Finger zeichnen.' : 'Finger aus – der Handballen wird wieder ignoriert.', 'info');
+    }
     else if (act === 'undo') editor?.undo();
     else if (act === 'clear') editor?.clear();
     else if (act === 'prev') goTo(step - 1);

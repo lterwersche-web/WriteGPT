@@ -6,7 +6,8 @@
 // Erst "Übernehmen" stellt die Regler wirklich um.
 
 import { getState, update } from '../state.js';
-import { GlyphEditor } from '../editor.js';
+import { GlyphEditor, isPenSeen, isFingerAllowed, setFingerAllowed } from '../editor.js';
+import { icon } from '../icons.js';
 import { measureSample, fontSlant } from '../sample.js';
 import { STYLES } from '../layout.js';
 import { toast, de } from '../ui.js';
@@ -30,6 +31,7 @@ export function openSampleDialog({ onApply } = {}) {
       <div class="sample-lines"></div>
       <p class="sample-error">Bitte etwas mehr schreiben – ein paar Wörter auf jeder Zeile.</p>
       <div class="dialog-actions">
+        <button class="btn btn-ghost sample-finger" data-act="finger" aria-pressed="false" title="Mit dem Finger schreiben (ohne Apple Pencil)">${icon('finger')}<span>Finger</span></button>
         <button class="btn" data-act="cancel">Abbrechen</button>
         <button class="btn" data-act="clear">Leeren</button>
         <button class="btn btn-primary" data-act="measure">Auswerten</button>
@@ -59,8 +61,24 @@ export function openSampleDialog({ onApply } = {}) {
   });
   const width = Math.max(6, linesEl.clientWidth / PX_PER_UNIT);
   // Die Meldung behält immer ihren Platz (nur unsichtbar) – sonst würden die Schreibzeilen unter dem Stift wegrutschen
-  const showError = (on) => $('.sample-error').classList.toggle('visible', on);
-  const editors = hosts.map((host) => new GlyphEditor(host, { box: { width, ...LINE_BOX }, labels: false, onChange: () => showError(false) }));
+  const TOO_LITTLE = $('.sample-error').textContent;
+  const showError = (text) => {
+    if (text) $('.sample-error').textContent = text;
+    $('.sample-error').classList.toggle('visible', !!text);
+  };
+  // Schalter "Finger": nur zeigen, wenn ein Stift benutzt wurde (sonst schreibt der Finger sowieso)
+  const paintFinger = () => {
+    const btn = $('[data-act="finger"]');
+    btn.hidden = !isPenSeen();
+    btn.classList.toggle('active', isFingerAllowed());
+    btn.setAttribute('aria-pressed', isFingerAllowed());
+  };
+  const onFinger = (why) => {
+    paintFinger();
+    if (why === 'ignored') showError('Dein Finger wird ignoriert, weil hier schon ein Apple Pencil benutzt wurde. Tippe auf „Finger“, um mit dem Finger zu schreiben.');
+  };
+  const editors = hosts.map((host) => new GlyphEditor(host, { box: { width, ...LINE_BOX }, labels: false, onChange: () => showError(false), onFinger }));
+  paintFinger();
   let result = null;
 
   const close = () => {
@@ -86,6 +104,11 @@ export function openSampleDialog({ onApply } = {}) {
   dlg.addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'cancel') close();
+    else if (act === 'finger') {
+      setFingerAllowed(!isFingerAllowed());
+      paintFinger();
+      showError(false);
+    }
     else if (act === 'clear') editors.forEach((ed) => ed.clear());
     else if (act === 'back') {
       $('.sample-write').hidden = false;
@@ -98,7 +121,7 @@ export function openSampleDialog({ onApply } = {}) {
         variation: pen.variation ?? 0.5,
       });
       if (result) show();
-      else showError(true);
+      else showError(TOO_LITTLE);
     } else if (act === 'apply') {
       const patch = { slant: result.slant, jitter: result.jitter, wordSpacing: result.wordSpacing };
       if (result.letterSpacing !== null) patch.letterSpacing = result.letterSpacing;

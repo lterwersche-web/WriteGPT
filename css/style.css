@@ -1935,6 +1935,11 @@ input[type='range']::-moz-range-thumb {
   box-shadow: var(--shadow-lg);
 }
 
+/* Schalter "Finger" im Fenster "Schriftprobe": steht links, die anderen Knöpfe rechts */
+.sample-finger {
+  margin-right: auto;
+}
+
 /* Fenster "Schriftprobe": breit, mit drei langen Schreibzeilen */
 .sample-dialog {
   width: min(980px, calc(100vw - 24px));
@@ -2144,6 +2149,15 @@ input[type='range']::-moz-range-thumb {
 
 /* Handy */
 @media (max-width: 640px) {
+  /* Handy: Mit dem Schalter "Finger" sind es drei Knöpfe – dann macht die Beschriftung "Zeichne hier" Platz */
+  .pad-head:has([data-act='finger']:not([hidden])) .pad-label {
+    display: none;
+  }
+
+  .pad-head:has([data-act='finger']:not([hidden])) {
+    justify-content: flex-end;
+  }
+
   .topbar {
     grid-template-columns: auto 1fr;
   }

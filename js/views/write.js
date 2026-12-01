@@ -11,7 +11,7 @@ import { renderPage } from '../render.js';
 import { createPdf } from '../pdf.js';
 import { strokesToPng, copyImage, shareOrDownload, fileName } from '../export.js';
 import { textKey, remapEdits, hasEdits } from '../edits.js';
-import { isPenSeen } from '../editor.js';
+import { touchBlocked } from '../editor.js';
 import { canDraw, isPair } from '../charsets.js';
 import { openSampleDialog } from './sample.js';
 import { icon } from '../icons.js';
@@ -411,11 +411,11 @@ export function createWriteView(app) {
   }
 
   // Pencil radiert, Finger scrollt (sobald ein Pencil benutzt wurde).
-  // Ohne Pencil radiert der Finger – scrollen dann außerhalb des Radier-Modus.
+  // Ohne Pencil – oder mit eingeschaltetem "Finger" – radiert der Finger; scrollen dann außerhalb des Radier-Modus.
   const blockScroll = (e) => {
     if (!eraserOn || !e.target.closest('.page canvas')) return;
     const stylus = [...e.touches].some((t) => t.touchType === 'stylus');
-    if (stylus || !isPenSeen()) e.preventDefault();
+    if (stylus || !touchBlocked('touch')) e.preventDefault();
   };
   pagesEl.addEventListener('touchstart', blockScroll, { passive: false });
   pagesEl.addEventListener('touchmove', blockScroll, { passive: false });
@@ -425,7 +425,7 @@ export function createWriteView(app) {
     if (!canvas || !layout) return;
     const pageIndex = Number(canvas.parentElement.dataset.index);
     if (eraserOn) {
-      if (e.pointerType === 'touch' && isPenSeen()) return; // Finger → scrollen
+      if (touchBlocked(e.pointerType)) return; // Finger → scrollen
       e.preventDefault();
       canvas.setPointerCapture(e.pointerId);
       drag = { pointerId: e.pointerId, set: new Set(), pageIndex, canvas };
