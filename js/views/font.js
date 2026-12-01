@@ -7,7 +7,7 @@
 //   'done'  → Fertig-Bildschirm mit Beispielsatz
 
 import { getState, update, subscribe, setGlyph, getGlyph } from '../state.js';
-import { CHAR_SETS, buildSteps, nextOpenStep, describeChar, setForChar, canDraw, addCustomChars, SAMPLE_TEXT } from '../charsets.js';
+import { CHAR_SETS, buildSteps, nextOpenStep, describeChar, setForChar, canDraw, isPair, addCustomChars, SAMPLE_TEXT } from '../charsets.js';
 import { GlyphEditor, drawThumb } from '../editor.js';
 import { STYLES, layoutDocument } from '../layout.js';
 import { parseChatText } from '../markdown.js';
@@ -158,7 +158,7 @@ export function createFontView(app) {
     }
 
     const paintSummary = () => {
-      const count = CHAR_SETS.filter((s) => s.required || draft.sets[s.id]).reduce((n, s) => n + [...s.chars].length, 0) + [...(f.custom ?? '')].length;
+      const count = CHAR_SETS.filter((s) => s.required || draft.sets[s.id]).reduce((n, s) => n + [...s.chars].length, 0) + [...(f.custom ?? '')].length + (f.customPairs ?? []).length;
       const total = count * draft.variants;
       const minutes = Math.max(1, Math.round((total * SECONDS_PER_DRAWING) / 60));
       el.querySelector('.summary').innerHTML =
@@ -255,6 +255,7 @@ export function createFontView(app) {
     const info = describeChar(s.ch);
     const n = font().variants;
     el.querySelector('.char-big').textContent = s.ch;
+    el.querySelector('.char-big').classList.toggle('is-pair', isPair(s.ch)); // mehrere Buchstaben → kleiner, damit sie ins Feld passen
     el.querySelector('.char-title').textContent = info.title;
     el.querySelector('.char-variant').textContent = n > 1 ? `Variante ${s.variant + 1} von ${n}` : '';
     el.querySelector('.char-hint').textContent =

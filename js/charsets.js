@@ -41,7 +41,17 @@ export const CHAR_SETS = [
     required: false,
     chars: '←↑↓⇒',
   },
+  {
+    // Häufige Paare, die man verbunden schreibt. Achtung: "chars" ist hier eine LISTE (jeder Eintrag = ein Paar).
+    id: 'pairs',
+    name: 'Buchstaben-Paare',
+    required: false,
+    chars: ['ch', 'sch', 'ck', 'st', 'ei', 'ie', 'en', 'er'],
+  },
 ];
+
+/** Ist das ein Buchstaben-Paar (mehrere Zeichen, die als EINE Form gezeichnet werden)? */
+export const isPair = (ch) => [...ch].length > 1;
 
 // Namen für Zeichen, die man auf dem Bildschirm schlecht erkennt
 const CHAR_NAMES = {
@@ -94,6 +104,7 @@ export function isLetter(ch) {
 
 /** Beschreibung für die Zeichen-Ansicht: z.B. "Kleinbuchstabe" */
 export function describeChar(ch) {
+  if (isPair(ch)) return { title: 'Buchstaben-Paar', hint: 'Schreib die Buchstaben in einem Zug – so, wie du sie verbindest.' };
   let title;
   if (CHAR_NAMES[ch] && !/[a-zA-Z]/.test(ch)) title = CHAR_NAMES[ch];
   else if (/\p{Ll}/u.test(ch)) title = 'Kleinbuchstabe';
@@ -115,12 +126,29 @@ export function canDraw(ch) {
   return [...ch].length === 1 && !/[\s\p{C}\p{M}]/u.test(ch);
 }
 
-/** Alle Zeichen, die laut Einrichtung gezeichnet werden sollen (Sets + eigene Zeichen, nichts doppelt) */
+/** Alle Zeichen, die laut Einrichtung gezeichnet werden sollen (Sets + eigene Zeichen + eigene Paare, nichts doppelt) */
 export function enabledChars(font) {
   const fromSets = CHAR_SETS
     .filter((set) => set.required || font.sets?.[set.id])
     .flatMap((set) => [...set.chars]);
-  return [...new Set([...fromSets, ...(font.custom ?? '')])];
+  return [...new Set([...fromSets, ...(font.custom ?? ''), ...(font.customPairs ?? [])])];
+}
+
+const PAIR_SET = CHAR_SETS.find((set) => set.id === 'pairs');
+
+/** Eigene Paare ergänzen: Wörter aus 2–3 Buchstaben, die noch kein Paar sind. Gibt die neue Liste zurück. */
+export function addCustomPairs(font, text) {
+  const list = [...(font.customPairs ?? [])];
+  for (const word of text.split(/[\s,;]+/)) {
+    if (/^\p{L}{2,3}$/u.test(word) && !PAIR_SET.chars.includes(word) && !list.includes(word)) list.push(word);
+  }
+  return list;
+}
+
+/** Paare, die beim Schreiben eingesetzt werden dürfen: Set an → vorgegebene Liste; eigene immer. Längste zuerst. */
+export function activePairs(font) {
+  const all = [...(font.sets?.pairs ? PAIR_SET.chars : []), ...(font.customPairs ?? [])];
+  return [...new Set(all)].sort((a, b) => [...b].length - [...a].length);
 }
 
 /** Eigene Zeichen ergänzen: nimmt nur zeichenbare, neue Zeichen auf und gibt die neue Liste zurück */
@@ -154,7 +182,8 @@ export function nextOpenStep(steps, isDone, from) {
 
 /** Zu welchem Set gehört ein Zeichen? (null = gibt's in keinem Set) */
 export function setForChar(ch) {
-  return CHAR_SETS.find((set) => set.chars.includes(ch)) ?? null;
+  // ganze Einträge vergleichen – sonst würde "st" im Buchstaben-Set "…rstu…" gefunden
+  return CHAR_SETS.find((set) => [...set.chars].includes(ch)) ?? null;
 }
 
 // Ersatzzeichen: Wenn ein Zeichen nicht gezeichnet wurde,

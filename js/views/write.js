@@ -12,7 +12,7 @@ import { createPdf } from '../pdf.js';
 import { strokesToPng, copyImage, shareOrDownload, fileName } from '../export.js';
 import { textKey, remapEdits, hasEdits } from '../edits.js';
 import { isPenSeen } from '../editor.js';
-import { canDraw } from '../charsets.js';
+import { canDraw, isPair } from '../charsets.js';
 import { openSampleDialog } from './sample.js';
 import { icon } from '../icons.js';
 import { toast, confirmDialog, showGoodnotesTip, segmented, toggle, slider, de, esc } from '../ui.js';
@@ -502,7 +502,7 @@ export function createWriteView(app) {
       for (let i = w0; i <= w1; i++) if (!edits.erased[i]) return false;
       return true;
     })();
-    const canRedraw = glyph.gch && canDraw(glyph.gch);
+    const canRedraw = glyph.gch && (canDraw(glyph.gch) || isPair(glyph.gch));
 
     menuEl.innerHTML = `
       ${allErased ? '' : `<button role="menuitem" data-act="wm-reroll">${icon('dice')}<span>Neu würfeln</span></button>`}

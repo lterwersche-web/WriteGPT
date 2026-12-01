@@ -372,3 +372,52 @@ test('PDF: Kugelschreiber und Bleistift schreiben wechselnde Strichdicken', asyn
   assert.ok((await widths('ballpoint')) >= 3, 'Kuli: mehrere Dicken');
   assert.ok((await widths('pencil')) >= 4, 'Bleistift: noch mehr Dicken');
 });
+
+// ── Buchstaben-Paare (ch, sch, …) als eigene Zeichen ─────────
+import { setForChar, addCustomPairs, activePairs, describeChar } from '../js/charsets.js';
+
+test('Paare: stehen nur bei eingeschaltetem Set in den Schritten', () => {
+  const base = { sets: {}, variants: 2 };
+  const withPairs = { sets: { pairs: true }, variants: 2 };
+  const chars = (f) => [...new Set(buildSteps(f).map((s) => s.ch))];
+  assert.ok(!chars(base).includes('ch'));
+  for (const p of ['ch', 'sch', 'ck', 'st', 'ei', 'ie', 'en', 'er']) assert.ok(chars(withPairs).includes(p), `„${p}“ fehlt`);
+  assert.equal(buildSteps(withPairs).length, buildSteps(base).length + 8 * 2);
+});
+
+test('Paare: setForChar unterscheidet „st“ (Paar) von einzelnen Buchstaben', () => {
+  assert.equal(setForChar('st').id, 'pairs');
+  assert.equal(setForChar('ch').id, 'pairs');
+  assert.equal(setForChar('s').id, 'letters');
+  assert.equal(setForChar('xy'), null);
+});
+
+test('Eigene Paare: Wörter aus 2–3 Buchstaben – keine doppelten, keine vorgegebenen, keine Einzelzeichen', () => {
+  assert.deepEqual(addCustomPairs({ customPairs: [] }, 'tz ng ∑ a sch tz abcd'), ['tz', 'ng']);
+  assert.deepEqual(addCustomPairs({ customPairs: ['tz'] }, 'tz, pf'), ['tz', 'pf']);
+  assert.deepEqual(addCustomPairs({}, ''), []);
+});
+
+test('activePairs: Set an → vorgegebene Liste, eigene immer, längste zuerst', () => {
+  assert.deepEqual(activePairs({ sets: {}, customPairs: [] }), []);
+  assert.deepEqual(activePairs({}), [], 'alte Schrift ohne die neuen Felder');
+  assert.deepEqual(activePairs({ sets: {}, customPairs: ['tz'] }), ['tz']);
+  const list = activePairs({ sets: { pairs: true }, customPairs: ['tz', 'ung'] });
+  assert.ok(list.indexOf('sch') < list.indexOf('ch'), '„sch“ muss vor „ch“ geprüft werden');
+  assert.ok(list.includes('tz') && list.includes('ung') && list.includes('er'));
+  assert.ok(list.every((p, i) => i === 0 || [...list[i - 1]].length >= [...p].length));
+});
+
+test('Eigene Paare stehen in den Schritten; alte Schrift ohne die Felder bleibt wie bisher', () => {
+  const old = { sets: { math: false }, variants: 1 };
+  const n = buildSteps(old).length;
+  assert.equal(buildSteps({ ...old, customPairs: ['tz'] }).length, n + 1);
+  assert.equal(enabledChars(old).length, n);
+  assert.ok(enabledChars(old).every((ch) => [...ch].length === 1));
+});
+
+test('describeChar: ein Paar bekommt eigenen Titel und Hinweis', () => {
+  const d = describeChar('ch');
+  assert.equal(d.title, 'Buchstaben-Paar');
+  assert.match(d.hint, /in einem Zug/);
+});

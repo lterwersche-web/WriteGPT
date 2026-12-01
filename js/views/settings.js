@@ -6,7 +6,7 @@ import {
   getState, update, subscribe, exportBackup, importBackup, resetFont,
   allFonts, createFont, switchFont, renameFont, deleteFont,
 } from '../state.js';
-import { CHAR_SETS, buildSteps, addCustomChars } from '../charsets.js';
+import { CHAR_SETS, buildSteps, addCustomChars, addCustomPairs } from '../charsets.js';
 import { openSampleDialog } from './sample.js';
 import { STYLES } from '../layout.js';
 import { shareOrDownload } from '../export.js';
@@ -154,15 +154,17 @@ export function createSettingsView(app) {
       row.append(toggle(!!font.sets[set.id], (v) => setFont({ sets: { ...getState().font.sets, [set.id]: v } }), set.name));
       sets.append(row);
     }
-    // Eigene Zeichen: alles, was in keinem Set steht. Antippen entfernt das Zeichen wieder aus der Liste.
+    // Eigene Zeichen und eigene Paare: alles, was in keinem Set steht. Antippen entfernt den Eintrag wieder aus der Liste.
     const custom = [...(font.custom ?? '')];
+    const pairs = font.customPairs ?? [];
+    const chip = (text, act, i) => `<button class="chip chip-del" data-act="${act}" data-id="${i}" aria-label="${esc(text)} entfernen">${esc(text)}<i>×</i></button>`;
     const customRow = document.createElement('div');
     customRow.className = 'row';
     customRow.innerHTML = `
-      <div class="row-text"><strong>Eigene Zeichen</strong>
-        ${custom.length
-          ? `<span class="custom-chars">${custom.map((ch, i) => `<button class="chip chip-del" data-act="custom-del" data-id="${i}" aria-label="${esc(ch)} entfernen">${esc(ch)}<i>×</i></button>`).join('')}</span>`
-          : '<span>Fehlt dir ein Zeichen? Füg es hier hinzu und zeichne es.</span>'}
+      <div class="row-text"><strong>Eigene Zeichen &amp; Paare</strong>
+        ${custom.length || pairs.length
+          ? `<span class="custom-chars">${custom.map((ch, i) => chip(ch, 'custom-del', i)).join('')}${pairs.map((p, i) => chip(p, 'pair-del', i)).join('')}</span>`
+          : '<span>Fehlt dir ein Zeichen oder ein verbundenes Paar wie „tz“? Füg es hier hinzu und zeichne es.</span>'}
       </div>
       <button class="btn btn-sm" data-act="custom-add">${icon('plus')}<span>Hinzufügen</span></button>`;
     sets.append(customRow);
@@ -194,13 +196,17 @@ export function createSettingsView(app) {
     else if (act === 'onboarding') showOnboarding();
     else if (act === 'measure-sample') openSampleDialog();
     else if (act === 'custom-add') {
-      const text = await promptDialog({ title: 'Eigene Zeichen', message: 'Tippe die Zeichen ein, die dir fehlen. Danach kannst du sie zeichnen.', placeholder: 'z.B. ∑ ∞ ✓', confirm: 'Hinzufügen' });
+      const text = await promptDialog({ title: 'Eigene Zeichen & Paare', message: 'Tippe ein, was dir fehlt – mit Leerzeichen getrennt. Ein einzelnes Zeichen wird ein eigenes Zeichen, 2–3 Buchstaben zusammen (z.B. tz) werden ein verbundenes Paar.', placeholder: 'z.B. ∑ ✓ tz ng', confirm: 'Hinzufügen' });
       if (!text) return;
       const font = getState().font;
-      const next = addCustomChars(font, text);
-      if (next === (font.custom ?? '')) return toast('Diese Zeichen gibt es schon.', 'info');
-      setFont({ custom: next });
+      const custom = addCustomChars(font, text);
+      const customPairs = addCustomPairs(font, text);
+      if (custom === (font.custom ?? '') && customPairs.length === (font.customPairs ?? []).length) return toast('Das gibt es alles schon.', 'info');
+      setFont({ custom, customPairs });
       toast('Hinzugefügt – jetzt unter „Meine Schrift“ zeichnen.', 'success');
+    } else if (act === 'pair-del') {
+      // wie bei eigenen Zeichen: nur aus der Liste nehmen (das Paar wird dann nicht mehr eingesetzt)
+      setFont({ customPairs: (getState().font.customPairs ?? []).filter((_, i) => i !== Number(id)) });
     } else if (act === 'custom-del') {
       // Nur aus der Zeichen-Liste nehmen – eine fertige Zeichnung bleibt gespeichert
       setFont({ custom: [...getState().font.custom].filter((_, i) => i !== Number(id)).join('') });

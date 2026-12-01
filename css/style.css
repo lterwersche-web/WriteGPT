@@ -1613,6 +1613,12 @@ input[type='range']::-moz-range-thumb {
   line-height: 1;
 }
 
+/* Buchstaben-Paar ("ch", "sch"): kleiner, damit alle Buchstaben ins Feld passen */
+.char-big.is-pair {
+  font-size: 40px;
+  letter-spacing: -0.02em;
+}
+
 .char-title {
   font-size: 20px;
   font-weight: 700;
@@ -2110,6 +2116,10 @@ input[type='range']::-moz-range-thumb {
     height: 84px;
     border-radius: 22px;
     font-size: 50px;
+  }
+
+  .char-big.is-pair {
+    font-size: 30px;
   }
 
   .char-meta {
