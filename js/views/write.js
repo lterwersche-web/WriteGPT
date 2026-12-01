@@ -371,12 +371,17 @@ export function createWriteView(app) {
     const r = eraserRadius(drag.canvas);
     let changed = false;
     for (const g of page.glyphs) {
-      if (g.erased || drag.set.has(g.idx) || !g.strokes.length) continue;
-      if (mx < g.x0 - r - 1 || mx > g.x1 + r + 1 || my < g.y0 - r - 1 || my > g.y1 + r + 1) continue;
-      if (hitsStrokes(g.strokes, mx, my, r)) {
-        drag.set.add(g.idx);
-        changed = true;
-      }
+      if (g.erased || !g.strokes.length) continue;
+      // Buchstaben-Paar ("ch"): Alle Striche hängen am ersten Zeichen. Deshalb den Kasten des ganzen Paars
+      // prüfen und dann das Zeichen nehmen, über dem der Radierer gerade steht.
+      const parts = g.gch && isPair(g.gch)
+        ? page.glyphs.filter((o) => o.gch === g.gch && o.idx >= g.idx && o.idx < g.idx + [...g.gch].length)
+        : [g];
+      if (mx < g.x0 - r - 1 || mx > parts.at(-1).x1 + r + 1 || my < g.y0 - r - 1 || my > g.y1 + r + 1) continue;
+      const hit = parts.find((o) => mx <= o.x1) ?? parts.at(-1);
+      if (drag.set.has(hit.idx) || !hitsStrokes(g.strokes, mx, my, r)) continue;
+      drag.set.add(hit.idx);
+      changed = true;
     }
     if (changed) schedule();
   }

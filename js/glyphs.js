@@ -13,7 +13,7 @@
 //   y =  0.5 Unterlinie (Unterlängen wie g, j, p)
 // y wird nach UNTEN größer – so wie bei Bildschirm-Pixeln.
 
-import { FALLBACKS } from './charsets.js';
+import { FALLBACKS, isPair } from './charsets.js';
 
 /** Das Zeichenfeld (in Einheiten) */
 export const BOX = { width: 2.6, top: -1.45, bottom: 0.8 };
@@ -289,7 +289,8 @@ export function fixVariant(font, ch, variant) {
   if (hit) return hit;
 
   const strokes = removeStrays(variant.strokes);
-  const cat = CATEGORY[ch];
+  // Buchstaben-Paare werden nur auf die Grundlinie gerückt (keine Größen-Angleichung); mit Unterlänge gar nicht
+  const cat = CATEGORY[ch] ?? (isPair(ch) && !/[gpqyj]/.test(ch) ? 'base' : undefined);
   const b = cat && bodyBox(strokes);
   let result = strokes === variant.strokes ? variant : { strokes };
 

@@ -13,7 +13,7 @@
 
 import { hash, rng, rangeFn } from './random.js';
 import { glyphMetrics, getVariants, resolveChar, fixVariant } from './glyphs.js';
-import { isLetter } from './charsets.js';
+import { isLetter, activePairs } from './charsets.js';
 import { deformGlyph, smoothNoise, softLimit } from './variation.js';
 
 // Ausgemessen an leeren Seiten, die aus Goodnotes als PDF exportiert wurden
@@ -246,6 +246,9 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
     if (lineNo >= maxLines) newPage();
   };
 
+  // Buchstaben-Paare, die diese Schrift als verbundene Form hat (längste zuerst, damit "sch" vor "ch" gewinnt)
+  const pairs = activePairs(font).filter((p) => getVariants(font, p).length).map((p) => [...p]);
+
   const resolve = (ch) => {
     if (!resolveCache.has(ch)) resolveCache.set(ch, resolveChar(font, ch));
     return resolveCache.get(ch);
@@ -263,17 +266,26 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
     const lastVariant = new Map(); // pro Wort → "Neu würfeln" ändert nur dieses Wort
     let cursor = 0;
     let prev = null; // Infos über den vorherigen Buchstaben
+    const isMarked = (c) => !!(c.mark || (c.bold && boldStyle === 'marker')); // Textmarker
+    const isUnderlined = (c) => !!(c.ul || (c.bold && boldStyle === 'underline')); // unterstreichen
 
-    for (const c of chars) {
-      const pieces = resolve(c.ch);
+    for (let ci = 0; ci < chars.length; ci++) {
+      const c = chars[ci];
+      // Buchstaben-Paar ("ch", "sch" …)? Dann werden die nächsten Zeichen als EINE gezeichnete Form gesetzt.
+      // Nur wenn alle sichtbar und gleich formatiert sind – sonst bleiben es Einzelbuchstaben.
+      const pair = pairs.find((p) => p.every((ch, k) => {
+        const o = chars[ci + k];
+        return o && o.ch === ch && !erased[o.idx] && !o.sup && !o.sub && !!o.bold === !!c.bold;
+      }));
+      const pieces = pair ? [{ ch: pair.join('') }] : resolve(c.ch);
       const width = pen.width * (c.bold && boldStyle === 'thick' ? 1.6 : 1);
       const gone = !!erased[c.idx];
       const rec = {
         idx: c.idx, ch: c.ch, gch: null, variant: 0, w0, w1, erased: gone,
         x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity,
         size: sizeH, c: color,
-        mark: !!(c.mark || (c.bold && boldStyle === 'marker')), // Textmarker
-        ul: !!(c.ul || (c.bold && boldStyle === 'underline')), // unterstreichen
+        mark: isMarked(c),
+        ul: isUnderlined(c),
       };
       out.glyphs.push(rec);
 
@@ -409,6 +421,20 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
           gone,
         };
       });
+
+      if (pair) {
+        // Jedes Zeichen des Paars bekommt seinen eigenen Kasten (für Radierer, Antippen, Textmarker):
+        // Der Kasten der Paar-Form wird gleichmäßig aufgeteilt. Die Striche hängen am ersten Zeichen.
+        const x0 = rec.x0, part = (rec.x1 - rec.x0) / pair.length;
+        pair.forEach((_, k) => {
+          const o = chars[ci + k];
+          const r = k === 0 ? rec : { ...rec, idx: o.idx, ch: o.ch, mark: isMarked(o), ul: isUnderlined(o) };
+          r.x0 = x0 + part * k;
+          r.x1 = x0 + part * (k + 1);
+          if (k) out.glyphs.push(r);
+        });
+        ci += pair.length - 1;
+      }
     }
     // Neigung: Erst jetzt wird das ganze Wort um die Grundlinie gekippt. So bleiben die Abstände am Fuß
     // der Buchstaben gleich (wie bei echter schräger Schrift), und Verbindungsstriche kippen einfach mit.

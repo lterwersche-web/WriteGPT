@@ -202,3 +202,83 @@ test('Neigung: die Wortlücke auf der Grundlinie bleibt so groß wie bei gerader
   assert.ok(Math.abs(gap(20) - gap(0)) < 1e-6, `gerade ${gap(0)} mm, schräg ${gap(20)} mm`);
   assert.ok(Math.abs(gap(-15) - gap(0)) < 1e-6);
 });
+
+// ── Buchstaben-Paare im Text ─────────────────────────────────
+const pairFont = (opts = {}) => fakeFont({ variants: 1, sets: { pairs: true }, ...opts });
+const CALM = { jitter: 0, variation: 0 };
+const strokeCount = (gs) => gs.reduce((n, g) => n + g.strokes.length, 0);
+
+test('Paar: „ch“ und „en“ werden als je EINE Form gesetzt – jedes Zeichen behält Nummer und Kasten', () => {
+  const single = glyphs(lay('machen', CALM, fakeFont({ variants: 1 })));
+  const paired = glyphs(lay('machen', CALM, pairFont()));
+  assert.deepEqual(paired.map((g) => g.idx), [0, 1, 2, 3, 4, 5]);
+  assert.equal(paired.map((g) => g.ch).join(''), 'machen');
+  assert.deepEqual(paired.map((g) => g.gch), ['m', 'a', 'ch', 'ch', 'en', 'en']);
+  assert.equal(strokeCount(single), 12, 'ohne Paare: 6 Buchstaben × 2 Striche');
+  assert.equal(strokeCount(paired), 8, 'mit Paaren: m, a, ch, en × 2 Striche');
+  // Die Kästen von c und h liegen nebeneinander und sind zusammen so breit wie die Paar-Form
+  const [c, h] = [paired[2], paired[3]];
+  assert.ok(Math.abs(c.x1 - h.x0) < 1e-9);
+  assert.ok(Math.abs(h.x1 - c.x0 - 0.45 * PEN.size) < 1e-6);
+  assert.ok(Math.abs(c.x1 - c.x0 - (h.x1 - h.x0)) < 1e-9, 'gleichmäßig geteilt');
+  assert.deepEqual([c.strokes.length, h.strokes.length], [2, 0], 'die Striche hängen am ersten Zeichen');
+});
+
+test('Paar: das längste gewinnt („sch“ vor „ch“) – auch doppelt hintereinander und am Wortrand', () => {
+  const g = glyphs(lay('schsch ch', CALM, pairFont()));
+  assert.deepEqual(g.map((x) => x.gch), ['sch', 'sch', 'sch', 'sch', 'sch', 'sch', 'ch', 'ch']);
+  assert.deepEqual(g.map((x) => x.idx), [0, 1, 2, 3, 4, 5, 7, 8]);
+  assert.equal(strokeCount(g), 6, 'drei Formen × 2 Striche');
+});
+
+test('Paar: wird ein Buchstabe wegradiert, stehen dort wieder Einzelbuchstaben', () => {
+  const l = lay('machen', CALM, pairFont(), { edits: { erased: { 3: 'gap' } } });
+  const g = glyphs(l);
+  assert.deepEqual(g.map((x) => x.gch), ['m', 'a', 'c', 'h', 'en', 'en']);
+  assert.equal(g[3].erased, true);
+  assert.ok(l.pages[0].ghosts.length > 0, 'das wegradierte „h“ ist als Geist da');
+});
+
+test('Paar: nur ein Buchstabe fett → kein Paar', () => {
+  assert.deepEqual(glyphs(lay('ma**c**hen', CALM, pairFont())).map((x) => x.gch), ['m', 'a', 'c', 'h', 'en', 'en']);
+  assert.deepEqual(glyphs(lay('ma**ch**en', CALM, pairFont())).map((x) => x.gch), ['m', 'a', 'ch', 'ch', 'en', 'en']);
+});
+
+test('Paar: Set aus oder Paar nicht gezeichnet → Einzelbuchstaben; eigenes Paar geht auch ohne Set', () => {
+  const off = pairFont();
+  off.sets = { pairs: false };
+  assert.deepEqual(glyphs(lay('ich', CALM, off)).map((x) => x.gch), ['i', 'c', 'h']);
+  const undrawn = pairFont();
+  delete undrawn.glyphs.ch;
+  assert.deepEqual(glyphs(lay('ich', CALM, undrawn)).map((x) => x.gch), ['i', 'c', 'h']);
+  const own = fakeFont({ variants: 1 });
+  own.customPairs = ['tz'];
+  own.glyphs.tz = [fakeGlyph('tz')];
+  assert.deepEqual(glyphs(lay('satz', CALM, own)).map((x) => x.gch), ['s', 'a', 'tz', 'tz']);
+});
+
+test('Paar in Schreibschrift 100/100: der Verbindungsstrich trifft auch ein Paar', () => {
+  let checked = 0;
+  for (const g of glyphs(lay('machen lachen machen lachen', WILD, pairFont({ style: 'cursive' })))) {
+    if (g.gch !== 'ch' || !g.strokes.length) continue;
+    assert.equal(g.strokes.length, 3, 'Verbindungsstrich + 2 Striche der Paar-Form');
+    const b = g.strokes[0].pts, first = g.strokes[1].pts;
+    assert.ok(Math.hypot(b.at(-2) - first[0], b.at(-1) - first[1]) < 0.02);
+    checked++;
+  }
+  assert.equal(checked, 4);
+});
+
+test('Paar: Textmarker und Kästen decken beide Buchstaben ab', () => {
+  const l = lay('ma==ch==en', CALM, pairFont());
+  const g = glyphs(l);
+  assert.deepEqual(g.map((x) => x.mark), [false, false, true, true, false, false]);
+  assert.equal(l.pages[0].markers.length, 1);
+});
+
+test('Auto-Fix: ein zu hoch gezeichnetes Paar landet auf der Grundlinie', () => {
+  const floating = { strokes: fakeGlyph('ch').strokes.map((s) => s.map((v, i) => (i % 2 ? v - 0.2 : v))) };
+  const fixed = fixVariant(pairFont(), 'ch', floating);
+  const maxY = Math.max(...fixed.strokes.flatMap((s) => s.filter((_, i) => i % 2)));
+  assert.ok(Math.abs(maxY) < 0.02, `Unterkante bei ${maxY}`);
+});
