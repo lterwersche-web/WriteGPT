@@ -1929,6 +1929,81 @@ input[type='range']::-moz-range-thumb {
   box-shadow: var(--shadow-lg);
 }
 
+/* Fenster "Schriftprobe": breit, mit drei langen Schreibzeilen */
+.sample-dialog {
+  width: min(980px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+
+.sample-lines {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.sample-line {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--separator);
+  background: #fff;
+}
+
+.sample-error {
+  margin: 0 0 12px;
+  color: var(--danger);
+  font-size: 14px;
+  visibility: hidden; /* Platz bleibt reserviert, damit beim Schreiben nichts springt */
+}
+
+.sample-error.visible {
+  visibility: visible;
+}
+
+.sample-values {
+  margin: 14px 0;
+  display: grid;
+  gap: 8px;
+}
+
+.sample-values div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--fill-2);
+}
+
+.sample-values dt {
+  font-weight: 600;
+}
+
+.sample-values dd {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  color: var(--text-2);
+  text-align: right;
+}
+
+.sample-values dd i {
+  font-style: normal;
+}
+
+.sample-values dd strong {
+  color: var(--accent);
+}
+
+.sample-hint {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 14px;
+}
+
 .dialog::backdrop {
   background: rgba(0, 0, 0, 0.32);
   -webkit-backdrop-filter: blur(3px);

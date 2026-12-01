@@ -7,6 +7,7 @@ import {
   allFonts, createFont, switchFont, renameFont, deleteFont,
 } from '../state.js';
 import { CHAR_SETS, buildSteps, addCustomChars } from '../charsets.js';
+import { openSampleDialog } from './sample.js';
 import { STYLES } from '../layout.js';
 import { shareOrDownload } from '../export.js';
 import { icon } from '../icons.js';
@@ -66,6 +67,10 @@ export function createSettingsView(app) {
             <div class="slot-autofix"></div>
           </div>
           <div class="slot-sets"></div>
+          <div class="row">
+            <div class="row-text"><strong>Schriftprobe</strong><span>Ein paar Sätze frei schreiben – die App stellt Neigung, Unruhe und Abstände passend zu dir ein</span></div>
+            <button class="btn btn-sm" data-act="measure-sample">Ausmessen</button>
+          </div>
           <div class="row">
             <div class="row-text"><strong>Fortschritt</strong><span>${done} von ${steps.length} Zeichnungen fertig</span></div>
             <button class="btn btn-sm" data-act="font">${icon('pen')}<span>${done < steps.length ? 'Weiterzeichnen' : 'Ansehen'}</span></button>
@@ -187,6 +192,7 @@ export function createSettingsView(app) {
     const id = btn.dataset.id;
     if (act === 'font') app.navigate('schrift');
     else if (act === 'onboarding') showOnboarding();
+    else if (act === 'measure-sample') openSampleDialog();
     else if (act === 'custom-add') {
       const text = await promptDialog({ title: 'Eigene Zeichen', message: 'Tippe die Zeichen ein, die dir fehlen. Danach kannst du sie zeichnen.', placeholder: 'z.B. ∑ ∞ ✓', confirm: 'Hinzufügen' });
       if (!text) return;

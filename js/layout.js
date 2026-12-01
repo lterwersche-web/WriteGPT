@@ -255,6 +255,9 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
   // Ergebnis relativ zum Wortanfang: x ab 0, Grundlinie bei y = 0
   //   strokes = sichtbare Striche, ghosts = wegradierte (nur blass in der Vorschau)
   //   glyphs  = pro Zeichen eine Box (für Radierer & Antippen)
+  /** So weit ragt ein Wort nach rechts (bei Neigung mehr als seine Breite am Fuß) */
+  const reach = (word) => word?.reach ?? word?.width ?? 0;
+
   function layoutWord(chars, sizeH, w0, w1, color = null) {
     const out = { strokes: [], ghosts: [], missing: [], glyphs: [], width: 0 };
     const lastVariant = new Map(); // pro Wort → "Neu würfeln" ändert nur dieses Wort
@@ -413,7 +416,10 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
       for (const list of [out.strokes, out.ghosts]) {
         for (const st of list) for (let i = 0; i < st.pts.length; i += 2) st.pts[i] -= slantK * st.pts[i + 1];
       }
-      for (const st of out.strokes) for (let i = 0; i < st.pts.length; i += 2) out.width = Math.max(out.width, st.pts[i]);
+      // "reach" = wie weit das gekippte Wort nach rechts ragt. Nur für "passt es noch in die Zeile?" –
+      // der Abstand zum nächsten Wort richtet sich weiter nach dem Fuß der Buchstaben (out.width).
+      out.reach = out.width;
+      for (const st of out.strokes) for (let i = 0; i < st.pts.length; i += 2) out.reach = Math.max(out.reach, st.pts[i]);
       for (const g of out.glyphs) {
         if (!isFinite(g.x0)) continue;
         const a = -slantK * g.y0, b = -slantK * g.y1;
@@ -617,8 +623,9 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
 
     // last = letzte Zeile des Absatzes (wird beim Blocksatz nicht auseinandergezogen)
     const flush = (last = false) => {
-      // Ausrichtung: freien Platz rechts verteilen
-      const free = right - x;
+      // Ausrichtung: freien Platz rechts verteilen (bei schräger Schrift ragt das letzte Wort etwas über)
+      const lastWord = items.at(-1)?.word;
+      const free = right - x - Math.max(0, reach(lastWord) - (lastWord?.width ?? 0));
       const mode = isHeading ? (pen.centerHeadings ? 'center' : align === 'justify' ? 'left' : align) : align;
       let shift = 0;
       if (hasText && free > 0) {
@@ -654,14 +661,14 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
       let word = layoutWord(chars, sizeH, w0, w1, color);
 
       // Passt nicht mehr in die Zeile → neue Zeile
-      if (hasText && x + gap + word.width > right) flush();
+      if (hasText && x + gap + reach(word) > right) flush();
 
       // Wort ist länger als eine ganze Zeile → in Stücke schneiden
       let rest = chars;
-      while (!hasText && word.width > right - x && rest.length > 1) {
+      while (!hasText && reach(word) > right - x && rest.length > 1) {
         let k = rest.length - 1;
         let part = layoutWord(rest.slice(0, k), sizeH, w0, w1, color);
-        while (k > 1 && part.width > right - x) part = layoutWord(rest.slice(0, --k), sizeH, w0, w1, color);
+        while (k > 1 && reach(part) > right - x) part = layoutWord(rest.slice(0, --k), sizeH, w0, w1, color);
         items.push({ word: part, x, dy });
         x += part.width;
         hasText = true;

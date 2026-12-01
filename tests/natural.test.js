@@ -189,3 +189,16 @@ test('Neigung 25° + 100/100: rechte Kante hält weiterhin', () => {
   const maxX = Math.max(...allPts(lay(LONG, pen)).filter((_, i) => i % 2 === 0));
   assert.ok(maxX <= geo.width - geo.margin.right, `rechts: ${maxX}`);
 });
+
+test('Neigung: die Wortlücke auf der Grundlinie bleibt so groß wie bei gerader Schrift', () => {
+  const font = fakeFont({ variants: 1 });
+  const calm = { jitter: 0, variation: 0 };
+  // Lücke zwischen dem Fuß des letzten Buchstabens von Wort 1 (unten rechts) und dem Fuß des ersten von Wort 2 (unten links)
+  const gap = (slant) => {
+    const g = glyphs(lay('null lll', { ...calm, slant }, font));
+    return g[4].strokes[0].pts[0] - g[3].strokes[0].pts[6];
+  };
+  assert.ok(gap(0) > 1);
+  assert.ok(Math.abs(gap(20) - gap(0)) < 1e-6, `gerade ${gap(0)} mm, schräg ${gap(20)} mm`);
+  assert.ok(Math.abs(gap(-15) - gap(0)) < 1e-6);
+});

@@ -32,9 +32,15 @@ export function markPenSeen() {
 }
 
 export class GlyphEditor {
-  constructor(host, { onChange } = {}) {
+  /**
+   * box    = Größe des Feldes in Einheiten { width, top, bottom } – Standard: das Zeichenfeld für EIN Zeichen
+   * labels = Hilfslinien beschriften? (Bei langen Schreibzeilen stören die Wörter am Zeilenanfang.)
+   */
+  constructor(host, { onChange, box = BOX, labels = true } = {}) {
     this.host = host;
     this.onChange = onChange;
+    this.box = { ...box, height: box.bottom - box.top };
+    this.labels = labels;
     this.strokes = []; // fertige Striche
     this.current = null; // Strich, der gerade gezeichnet wird
     this.pointerId = null;
@@ -60,8 +66,8 @@ export class GlyphEditor {
   /** Pixel → Einheiten */
   toUnits(e) {
     const r = this.canvas.getBoundingClientRect();
-    const u = r.width / BOX.width;
-    return [(e.clientX - r.left) / u, BOX.top + (e.clientY - r.top) / u];
+    const u = r.width / this.box.width;
+    return [(e.clientX - r.left) / u, this.box.top + (e.clientY - r.top) / u];
   }
 
   down(e) {
@@ -163,7 +169,7 @@ export class GlyphEditor {
   resize() {
     const w = this.host.clientWidth;
     if (!w) return;
-    const h = Math.round((w * BOX.height) / BOX.width); // ganze Pixel, sonst wird die Leinwand unscharf
+    const h = Math.round((w * this.box.height) / this.box.width); // ganze Pixel, sonst wird die Leinwand unscharf
     const dpr = window.devicePixelRatio || 1;
     this.canvas.style.width = `${w}px`;
     this.canvas.style.height = `${h}px`;
@@ -175,9 +181,9 @@ export class GlyphEditor {
   draw() {
     const ctx = this.canvas.getContext('2d');
     const W = this.canvas.width, H = this.canvas.height;
-    const u = W / BOX.width; // Pixel pro Einheit
+    const u = W / this.box.width; // Pixel pro Einheit
     const dpr = window.devicePixelRatio || 1;
-    const y = (v) => (v - BOX.top) * u;
+    const y = (v) => (v - this.box.top) * u;
 
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = '#ffffff';
@@ -193,10 +199,12 @@ export class GlyphEditor {
       ctx.moveTo(0, y(v));
       ctx.lineTo(W, y(v));
       ctx.stroke();
-      ctx.fillStyle = '#9aa7b9';
-      ctx.font = `500 ${11 * dpr}px -apple-system, system-ui, sans-serif`;
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(label, 10 * dpr, y(v) - 4 * dpr);
+      if (this.labels) {
+        ctx.fillStyle = '#9aa7b9';
+        ctx.font = `500 ${11 * dpr}px -apple-system, system-ui, sans-serif`;
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(label, 10 * dpr, y(v) - 4 * dpr);
+      }
       ctx.restore();
     };
     guide(GUIDES.ascender, '#d3dcea', 1.5, [], 'Oberlinie');
@@ -216,7 +224,7 @@ export class GlyphEditor {
     // Striche (Einheiten → Pixel)
     const strokes = this.strokes.map((pts) => ({ pts, w: INK_WIDTH }));
     if (this.current) strokes.push({ pts: this.current, w: INK_WIDTH });
-    drawStrokes(ctx, strokes, INK, u, 0, BOX.top);
+    drawStrokes(ctx, strokes, INK, u, 0, this.box.top);
   }
 }
 

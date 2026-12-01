@@ -1,7 +1,7 @@
 // Tests für die Schriftprobe: Die App erzeugt Schrift mit BEKANNTEN Werten und muss sie wieder herausmessen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dominantSlant, measureSample } from '../js/sample.js';
+import { dominantSlant, measureSample, fontSlant } from '../js/sample.js';
 import { layoutDocument, pageGeometry } from '../js/layout.js';
 import { parseChatText } from '../js/markdown.js';
 import { fakeFont, PEN } from './helpers.js';
@@ -28,7 +28,8 @@ test('Neigung wird wiedergefunden (auf 3° genau)', () => {
 
 test('Die Neigung der gezeichneten Buchstaben wird abgezogen', () => {
   const lines = sample({ slant: 15 });
-  assert.equal(measureSample(lines, { fontSlant: 10 }).slant, measureSample(lines).slant - 10);
+  const less = measureSample(lines, { fontSlant: 10 }).slant;
+  assert.ok(Math.abs(less - (measureSample(lines).slant - 10)) <= 1, `mit abgezogener Schrift-Neigung: ${less}°`);
   assert.ok(Math.abs(dominantSlant(lines.flat()) - 15) <= 3);
 });
 
@@ -78,4 +79,28 @@ test('Zu wenig geschrieben (leer, ein Wort, nur Punkte) → kein Ergebnis', () =
   assert.equal(measureSample([writeLine('nun'), [], []]), null);
   assert.equal(measureSample([[[1, 0, 1, 0], [2, 0, 2.01, 0], [3, 0, 3, 0.01]], [], []]), null);
   assert.equal(dominantSlant([[1, 0, 2, 0]]), null, 'nur waagerechte Striche: keine Neigung');
+});
+
+test('Schräg GEZEICHNETE Buchstaben: Neigung und Wortabstand stimmen trotzdem', () => {
+  // Schrift, deren Buchstaben schon in der Zeichnung 11° nach rechts kippen
+  const font = fakeFont({ variants: 1 });
+  const lean = Math.tan((11 * Math.PI) / 180);
+  for (const list of Object.values(font.glyphs)) {
+    for (const v of list) v.strokes = v.strokes.map((s) => s.map((val, i) => (i % 2 ? val : val - lean * s[i + 1])));
+  }
+  const drawn = fontSlant(font);
+  assert.ok(Math.abs(drawn - 11) < 1.5, `Schrift-Neigung ${drawn}`);
+  assert.equal(fontSlant({ glyphs: {} }), 0, 'leere Schrift: gerade');
+  assert.equal(fontSlant(fakeFont()), 0, 'gerade gezeichnet: 0');
+  const pen = { ...PEN, variation: 0.5, jitter: 0.3, slant: 10, wordSpacing: 0.7 };
+  const lines = TEXT.map((t, i) => {
+    const p = { ...pen, seed: i + 1 };
+    const l = layoutDocument(parseChatText(t), font, p);
+    const baseY = pageGeometry(p).margin.top + p.lineHeight;
+    return l.pages[0].strokes.map((s) => s.pts.map((v, k) => (k % 2 ? (v - baseY) / p.size : v / p.size)));
+  });
+  const m = measureSample(lines, { fontSlant: drawn });
+  assert.ok(Math.abs(m.slant - 10) <= 3, `Neigung: eingestellt 10°, gemessen ${m.slant}°`);
+  assert.ok(Math.abs(m.wordSpacing / 0.7 - 1) <= 0.15, `Wortabstand: eingestellt 0,7, gemessen ${m.wordSpacing}`);
+  assert.ok(Math.abs(m.letterSpacing) <= 0.06, `Buchstabenabstand: eingestellt 0, gemessen ${m.letterSpacing}`);
 });

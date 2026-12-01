@@ -13,6 +13,7 @@ import { strokesToPng, copyImage, shareOrDownload, fileName } from '../export.js
 import { textKey, remapEdits, hasEdits } from '../edits.js';
 import { isPenSeen } from '../editor.js';
 import { canDraw } from '../charsets.js';
+import { openSampleDialog } from './sample.js';
 import { icon } from '../icons.js';
 import { toast, confirmDialog, showGoodnotesTip, segmented, toggle, slider, de, esc } from '../ui.js';
 
@@ -737,6 +738,15 @@ export function createWriteView(app) {
     return wrap;
   }
 
+  /** Knopf unter den Echtheits-Reglern: Regler aus einer frei geschriebenen Schriftprobe einstellen lassen */
+  function sampleButton() {
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-ghost btn-sm sample-btn';
+    btn.textContent = 'Aus Schriftprobe einstellen …';
+    btn.onclick = () => openSampleDialog({ onApply: buildPenPanel });
+    return btn;
+  }
+
   function buildPenPanel() {
     const scrollTop = popover.scrollTop; // Position merken, damit das Fenster beim Neuaufbau nicht springt
     const { pen, ui } = getState();
@@ -789,6 +799,7 @@ export function createWriteView(app) {
           slider({ label: 'Variation', min: 0, max: 1, step: 0.01, value: pen.variation ?? 0.5, format: percentOrClean, hint: 'Wie stark sich gleiche Buchstaben unterscheiden', onInput: (v) => setPen({ variation: v }) }),
           slider({ label: 'Unruhe', min: 0, max: 1, step: 0.01, value: pen.jitter, format: percentOrClean, hint: 'Wie unruhig die Schrift auf der Zeile sitzt', onInput: (v) => setPen({ jitter: v }) }),
           slider({ label: 'Neigung', min: -20, max: 30, step: 1, value: pen.slant ?? 0, format: (v) => (v === 0 ? 'gerade' : `${Math.abs(v)}° ${v > 0 ? 'rechts' : 'links'}`), hint: 'Kippt die ganze Schrift nach rechts oder links', onInput: (v) => setPen({ slant: v }) }),
+          sampleButton(),
         ),
         section(
           'Größe &amp; Abstände',
