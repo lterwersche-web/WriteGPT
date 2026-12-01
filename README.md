@@ -30,6 +30,10 @@ als Bild zum Einfügen, als PNG oder als PDF.
 - **Automatisch ausrichten** (Einstellungen, standardmäßig an): rückt Buchstaben auf die
   Grundlinie, gleicht zu große/kleine Buchstaben an und entfernt verirrte Mini-Striche.
 - **Bis zu 5 Varianten pro Zeichen** – jede frisch geschrieben (bewusst ohne Vorlage zum Abpausen).
+- **Buchstaben-Paare:** Häufige Paare wie „ch“, „sch“ oder „en“ einmal verbunden zeichnen – die App setzt sie im
+  Text automatisch ein (Set „Buchstaben-Paare“, eigene Paare über „Eigene Zeichen & Paare“).
+- **Schriftprobe:** Ein paar Sätze frei schreiben – die App misst Neigung, Unruhe und Abstände und schlägt die
+  passenden Regler-Werte vor (Einstellungen → Schriftprobe).
 
 ### Lernzettel & Karteikarten (Stift & Papier → Tabs „Seite“ und „Lernzettel“)
 

@@ -10,7 +10,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - Reines HTML, CSS und JavaScript (ES-Module). **Kein Framework, kein Build-Schritt, keine Abhängigkeiten.**
 - Daten liegen im Browser (`localStorage`, Schlüssel `writegpt:v1`), Service Worker (`sw.js`) für Offline.
 - Lokal starten: `npm start` → http://localhost:8080 (braucht Node.js)
-- Tests: `npm test` (Node-Testrunner, aktuell 114 Tests in `tests/`)
+- Tests: `npm test` (Node-Testrunner, aktuell 137 Tests in `tests/`)
 - Hosting: GitHub Pages (Settings → Pages → Zweig `claude/bold-faraday-15484t`, Ordner `/ (root)`). `.nojekyll` nicht löschen.
 - Code liegt auf GitHub: `lterwersche-web/WriteGPT`, Zweig `claude/bold-faraday-15484t` (Remote `origin`).
 
@@ -24,13 +24,14 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 | `js/editor.js` | Zeichenfeld (Pointer Events, Handballen-/Abpraller-Filter) |
 | `js/markdown.js` | ChatGPT-Markdown/LaTeX → Blöcke mit Runs `{text, bold, mark, ul, sup, sub}` (`<u>…</u>` = unterstrichen) |
 | `js/variation.js` | Jeder Buchstabe etwas anders: `deformGlyph` (Form pro Vorkommen), `smoothNoise` (weiches Rauschen für Drift) |
+| `js/sample.js` | Schriftprobe ausmessen: `measureSample` (Neigung, Unruhe, Wort-/Buchstabenabstand), `fontSlant`, `dominantSlant` – reine Funktionen |
 | `js/layout.js` | Herzstück: Blöcke → Seiten mit Strichen (mm), Glyph-Boxen, Marker, Merkkasten, Kopfzeile |
 | `js/edits.js` | Radierungen/Neu-Würfeln pro Zeichen-Nummer (`idx`) + Nachführen bei Textänderung |
 | `js/render.js` | Canvas: `strokeRuns`, Füller (`nibBuckets`), Textmarker, Papier |
 | `js/pdf.js` | Eigener PDF-Writer (Vektor, ExtGState für durchscheinenden Textmarker) |
 | `js/export.js` | PNG, Zwischenablage, Teilen/Download |
 | `js/ui.js`, `js/icons.js` | Dialoge, Toasts, Schalter, Slider, SVG-Icons |
-| `js/views/*.js` | Die drei Bereiche: write, font, settings |
+| `js/views/*.js` | Die drei Bereiche: write, font, settings – plus `sample.js` (Fenster „Schriftprobe“) |
 
 ## Wichtige Konzepte (nicht kaputt machen!)
 - **Einheiten:** 1 Einheit = Grundlinie → Oberlinie, y zeigt nach unten (Mittellinie −0,5, Unterlinie +0,5).
@@ -66,7 +67,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - Bei Design/Aufbau-Entscheidungen erst nachfragen, wie es gewünscht ist.
 - Am Ende kurz erklären, **was** gemacht wurde und **wie** es funktioniert.
 
-## Stand (Version 1.4.0)
+## Stand (Version 1.5.0)
 - Schrift einrichten (Druck/halb verbunden/Schreibschrift, 1–5 Varianten, optionale Zeichen),
   Schritt-für-Schritt-Zeichnen (bewusst OHNE Vorlage – Abpausen macht die Schrift generisch), mehrere Schriften.
 - Schreiben: Live-Vorschau, Meine Texte, Radierer (Lücke/Zusammenrücken), Wort-Menü,
@@ -99,7 +100,20 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - **Harte Zeilenumbrüche** (`unwrapHardBreaks` in `markdown.js`): Text aus PDF/E-Mail, der nur wegen der Breite
   umgebrochen wurde, fließt wieder zusammen (Zeile „voll“ = nächstes Wort hätte nicht mehr gepasst; nur bei
   Vorlagen-Breite 35–160 Zeichen). Kurze eigene Zeilen, Listen, Überschriften und Code bleiben unberührt.
-- Konzept und Bauplan dazu: `docs/superpowers/specs/2026-11-30-echte-handschrift-design.md`, `docs/superpowers/plans/2026-11-30-echte-handschrift.md`.
+- **Buchstaben-Paare** (Set `pairs`: `ch sch ck st ei ie en er`, dazu `font.customPairs`): Ein Paar ist ein normaler
+  Eintrag in `font.glyphs` mit mehreren Buchstaben als Schlüssel. ACHTUNG: `chars` dieses Sets ist eine LISTE – immer
+  `[...set.chars]` benutzen, nie `set.chars.includes(text)` auf Text-Sets (Teiltext-Falle, siehe `setForChar`).
+  `layoutWord` setzt ein Paar ein, wenn alle seine Zeichen sichtbar und gleich formatiert sind (längstes zuerst,
+  `activePairs`). Jedes Zeichen behält `idx` und einen eigenen Kasten (Paar-Kasten gleichmäßig geteilt); die Striche
+  hängen am ersten Zeichen – der Radierer (`eraseAt` in `write.js`) wählt deshalb das Zeichen nach der x-Position.
+  Wird ein Zeichen eines Paars radiert, stehen dort wieder Einzelbuchstaben.
+- **Schriftprobe** (Einstellungen → „Schriftprobe“ oder Stift & Papier → Echtheit): frei schreiben, `measureSample`
+  schlägt Neigung, Unruhe, Wort- und Buchstabenabstand vor, „Übernehmen“ stellt die Regler. Geprüft nur gegen Schrift,
+  die die App selbst mit bekannten Werten erzeugt (Tests in `tests/sample.test.js`), NICHT gegen echte Handschrift.
+  Die Messung zieht die Neigung der gezeichneten Buchstaben (`fontSlant`) und den Streu-Anteil der Variation ab.
+  `GlyphEditor` hat dafür `box` (Feldgröße) und `labels` (Hilfslinien beschriften).
+- Konzept und Bauplan dazu: `docs/superpowers/specs/2026-11-30-echte-handschrift-design.md`, `docs/superpowers/plans/2026-11-30-echte-handschrift.md`;
+  Paare & Schriftprobe: `docs/superpowers/specs/2026-11-30-paare-und-schriftprobe-design.md` (+ gleichnamiger Plan).
 - Offen: Variation/Unruhe sind nur an Test-Schriften abgestimmt (nicht an der echten Schrift des Besitzers).
 - **Vorschau-Umschalter** (Knopf über der Vorschau, `ui.previewZoom`): „Ganze Seite“ ↔ „Groß“ (volle Breite, scrollen).
   Wird ausgeblendet, wenn beides gleich aussähe (z.B. Handy).
