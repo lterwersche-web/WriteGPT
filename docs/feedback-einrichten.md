@@ -66,8 +66,9 @@ Die Schritte sind am 4.12.2026 mit den Hilfeseiten abgeglichen (Links ganz unten
 8. **Deploy**, damit die Einträge gelten.
 9. Oben auf der Seite des Workers steht seine Adresse, etwa `https://writegpt-feedback.DEIN-NAME.workers.dev`.
 
-**Schnelltest:** Öffne diese Adresse im Browser. Steht dort `{"error":"herkunft"}`, läuft der Dienst.
-(Die Meldung ist richtig: Er nimmt nur Anfragen an, die aus der App kommen.)
+**Schnelltest:** Öffne diese Adresse im Browser. Steht dort `{"error":"herkunft"}`, ist der Code angekommen.
+(Die Meldung ist richtig: Der Dienst nimmt nur Anfragen an, die aus der App kommen.)
+Ob die drei Einträge aus Punkt 7 stimmen, zeigt dieser Test **nicht** – das klärt erst das Test-Feedback in Schritt 5.
 
 ## 4. Claude das Postfach lesen lassen
 
@@ -97,8 +98,17 @@ Cloudflare unter **Settings → Variables and Secrets** den Wert von `GITHUB_TOK
 **Der Schlüssel ist jemandem in die Hände gefallen:** Auf GitHub unter **Fine-grained tokens** den Schlüssel
 löschen („Delete“/„Revoke“) – ab dann ist er wertlos. Danach wie bei „läuft ab“ einen neuen eintragen.
 
-**Was der Dienst annimmt:** nur Rückmeldungen aus deiner App-Adresse, höchstens 2000 Zeichen,
-höchstens 20 Rückmeldungen und 60 Daumen pro Stunde (für alle zusammen). Mehr wird abgelehnt.
+**Was der Dienst annimmt:** Rückmeldungen mit höchstens 2000 Zeichen. Bei etwa 20 Rückmeldungen und 60 Daumen
+pro Stunde (für alle zusammen) bremst er und lehnt den Rest ab.
+
+**Ehrlich dazu – das sind Bremsen, keine Mauern:**
+- Die Prüfung „kommt aus deiner App“ hält Browser und normale Nutzer ab. Wer sich auskennt, kann die Herkunft fälschen.
+- Die Bremse zählt im Dienst selbst mit. Cloudflare startet bei viel Betrieb aber mehrere Kopien des Dienstes,
+  und jede zählt für sich – im Extremfall kommt also mehr durch als 20 pro Stunde.
+- Das Schlimmste, was passieren kann: Müll im Postfach. An die App, an deinen Schlüssel oder an andere Projekte
+  kommt darüber niemand.
+- Wird es mal zu viel: Sag Claude Bescheid (dann kommt die Adresse aus der App, das Feedback ist wieder unsichtbar)
+  oder lösch den Worker bei Cloudflare.
 
 **Was nie verschickt wird:** der Text aus „Dein Text“, deine Handschrift, Namen oder Kennungen.
 Gesendet werden nur: Art, Feedback-Text, Bereich der App, App-Version, Geräte-Art.

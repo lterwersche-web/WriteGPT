@@ -36,7 +36,12 @@ const post = (body, { origin = ENV.ALLOWED_ORIGIN, method = 'POST' } = {}) =>
     body: method === 'POST' ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined,
   });
 
-const { handle, KINDS, WHERE, DEVICES } = await import('../feedback-worker/worker.js');
+const worker = await import('../feedback-worker/worker.js');
+const { KINDS, WHERE, DEVICES } = worker;
+// Der Dienst zählt selbst mit (Bremse). Damit sich die Tests nicht gegenseitig ausbremsen, bekommt jeder Aufruf
+// eine frische Zählung – außer ein Test gibt bewusst eine gemeinsame mit.
+const freshBrake = () => ({ feedback: [], thumb: [], creating: false });
+const handle = (request, env, fetchImpl, brake = freshBrake()) => worker.handle(request, env, fetchImpl, brake);
 const posts = (calls) => calls.filter((c) => c.method === 'POST');
 const errorOf = async (res) => (await res.json()).error;
 
@@ -273,4 +278,51 @@ test('alle Antworten an die richtige Herkunft tragen die Erlaubnis-Kopfzeile (so
     assert.equal(res.status, status);
     assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://app.example');
   }
+});
+
+// ── Bremse im Dienst selbst: muss auch halten, wenn viele Anfragen GLEICHZEITIG kommen ──
+// (Das nachgebaute GitHub zählt nicht mit – genau wie das echte „zu spät“ zählt, wenn alle auf einmal fragen.)
+const countBy = (list) => list.reduce((n, x) => ({ ...n, [x]: (n[x] ?? 0) + 1 }), {});
+const together = (n, body, gh, brake) => Promise.all(Array.from({ length: n }, () => handle(post(body), ENV, gh.fetchImpl, brake)));
+
+test('100 Rückmeldungen gleichzeitig → nur 20 kommen durch, der Rest kostet keinen GitHub-Aufruf', async () => {
+  const gh = fakeGithub();
+  const brake = freshBrake();
+  const res = await together(100, GOOD, gh, brake);
+  assert.deepEqual(countBy(res.map((r) => r.status)), { 204: 20, 429: 80 });
+  assert.equal(posts(gh.calls).length, 20);
+  assert.equal(gh.calls.length, 40); // je durchgelassener Anfrage: einmal nachzählen + einmal anlegen
+  const late = await handle(post(GOOD), ENV, gh.fetchImpl, brake);
+  assert.equal(late.status, 429);
+  assert.equal(await errorOf(late), 'zu-viel');
+  assert.equal(gh.calls.length, 40);
+});
+
+test('100 Daumen gleichzeitig → nur 60 kommen durch', async () => {
+  const gh = fakeGithub({ thumbsIssue: { number: 7 } });
+  const res = await together(100, { ...GOOD, kind: 'daumen-hoch', text: '', where: 'goodnotes-export' }, gh, freshBrake());
+  assert.deepEqual(countBy(res.map((r) => r.status)), { 204: 60, 429: 40 });
+  assert.equal(posts(gh.calls).length, 60);
+});
+
+test('200 Daumen gleichzeitig, Sammel-Eintrag fehlt noch → es entsteht genau EIN Sammel-Eintrag', async () => {
+  const gh = fakeGithub();
+  const res = await together(200, { ...GOOD, kind: 'daumen-runter', text: '', where: 'goodnotes-export' }, gh, freshBrake());
+  assert.equal(posts(gh.calls).filter((c) => c.url === API + 'issues').length, 1);
+  assert.deepEqual(countBy(res.map((r) => r.status)), { 204: 1, 429: 199 });
+});
+
+test('ohne eigene Zählung gilt die des Dienstes: die 21. Rückmeldung wird abgelehnt', async () => {
+  const fresh = await import('../feedback-worker/worker.js?bremse');
+  const gh = fakeGithub();
+  for (let i = 0; i < 20; i++) assert.equal((await fresh.handle(post(GOOD), ENV, gh.fetchImpl)).status, 204);
+  assert.equal((await fresh.handle(post(GOOD), ENV, gh.fetchImpl)).status, 429);
+  assert.equal(posts(gh.calls).length, 20);
+});
+
+test('nach einer Stunde ist wieder Platz', async () => {
+  const gh = fakeGithub();
+  const brake = { ...freshBrake(), feedback: Array(20).fill(Date.now() - 3600_000 - 1000) };
+  assert.equal((await handle(post(GOOD), ENV, gh.fetchImpl, brake)).status, 204);
+  assert.equal(brake.feedback.length, 1); // die alten Zeitpunkte sind weg, nur der neue zählt
 });

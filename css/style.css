@@ -167,6 +167,14 @@ button {
   justify-content: flex-end;
 }
 
+/* Bis 720 px Breite (z.B. iPad in geteilter Ansicht) passt der Feedback-Knopf nicht neben die Reiter –
+   er würde rechts aus dem Fenster ragen. Die Zeile „Feedback geben“ in den Einstellungen bleibt. */
+@media (max-width: 720px) {
+  .topbar .feedback-btn {
+    display: none;
+  }
+}
+
 .tabs {
   display: flex;
   gap: 2px;

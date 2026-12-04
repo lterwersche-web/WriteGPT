@@ -348,8 +348,8 @@ Run: `npm test` → alle bestanden. Run: `suite.cjs`, `hauptweg.cjs`, `feedback.
 - Modify: `js/feedback.js` (`FEEDBACK_URL`), `sw.js` (`CACHE` erhöhen), `CLAUDE.md`
 
 - [ ] **Step 1:** Adresse des Workers vom Besitzer in `FEEDBACK_URL` eintragen; `CACHE` erhöhen; `npm test`; Commit + Push.
-- [ ] **Step 2:** Der Besitzer sendet aus der Live-App ein Test-Feedback („Problem“) und tippt nach einem Export einen Daumen.
-- [ ] **Step 3:** Projekt `lterwersche-web/WriteGPT-feedback` zur Sitzung holen und nachsehen: ein Eintrag `[Problem] …` mit Etikett und Code-Block; ein Sammel-Eintrag „Daumen: Goodnotes-Export“ mit einem Kommentar. Kommt nichts an → Antwort-Code des Workers vom Besitzer erfragen (Cloudflare → Worker → Logs) und Ursache beheben.
+- [ ] **Step 2:** Der Besitzer sendet aus der Live-App ein Test-Feedback („Problem“) und tippt nach **zwei** Exporten je einen Daumen: beim ersten Daumen runter (das Fenster danach einfach schließen), beim zweiten Daumen hoch. (Reihenfolge wichtig: Nach Daumen hoch fragt die App in dieser Version nicht mehr.)
+- [ ] **Step 3:** Projekt `lterwersche-web/WriteGPT-feedback` zur Sitzung holen und nachsehen: ein Eintrag `[Problem] …` mit Etikett `problem` und Code-Block; **genau ein** Sammel-Eintrag „Daumen: Goodnotes-Export“ mit Etikett `daumen` und **zwei** Kommentaren. (Zwei Daumen sind nötig: Lässt GitHub das Etikett weg, legt jeder Daumen einen neuen Sammel-Eintrag an – mit nur einem Daumen sähe das richtig aus. Ergänzt nach der Abschluss-Prüfung.) Kommt nichts an → Antwort-Code des Workers vom Besitzer erfragen (Cloudflare → Worker → Logs) und Ursache beheben.
 - [ ] **Step 4:** `CLAUDE.md`: „Feedback eingeschaltet am <Datum>“, Ablaufdatum des Schlüssels notieren. Commit + Push.
 
 ---

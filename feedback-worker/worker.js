@@ -29,10 +29,26 @@ const HOUR = 3600_000;
 const MAX_FEEDBACK_PER_HOUR = 20;
 const MAX_THUMBS_PER_HOUR = 60;
 
+// Bremse im Dienst selbst: die Zeitpunkte der Anfragen, die er in der letzten Stunde zu GitHub durchgelassen hat.
+// Sie greift sofort. Erst bei GitHub nachzuzählen reicht nicht: Kommen viele Anfragen gleichzeitig,
+// sehen alle noch den alten Stand und rutschen zusammen durch.
+// shortcut: zählt nur in dieser laufenden Kopie des Dienstes (Cloudflare startet bei Bedarf mehrere) – GitHub zählt
+// deshalb als zweite Bremse weiter. Bei echtem Missbrauch: bei Cloudflare „Rate Limiting“ für den Worker einschalten.
+const BRAKE = { feedback: [], thumb: [], creating: false };
+
+/** Ist in dieser Stunde noch Platz? Wenn ja, zählt die Anfrage gleich mit. */
+function takeSlot(times, max) {
+  const now = Date.now();
+  while (times.length && now - times[0] >= HOUR) times.shift(); // älter als eine Stunde zählt nicht mehr
+  if (times.length >= max) return false;
+  times.push(now);
+  return true;
+}
+
 export default { fetch: (request, env) => handle(request, env) };
 
-/** Nimmt eine Anfrage an und antwortet. fetchImpl ist nur für die Tests austauschbar. */
-export async function handle(request, env, fetchImpl = fetch) {
+/** Nimmt eine Anfrage an und antwortet. fetchImpl und brake sind nur für die Tests austauschbar. */
+export async function handle(request, env, fetchImpl = fetch, brake = BRAKE) {
   // 1) Nur von der eigenen App. (Kein Schutz gegen Profis – die können die Herkunft fälschen. Dafür gibt es die Bremse.)
   const origin = request.headers.get('Origin');
   if (!env.ALLOWED_ORIGIN || origin !== env.ALLOWED_ORIGIN) return reply(403, 'herkunft');
@@ -55,9 +71,13 @@ export async function handle(request, env, fetchImpl = fetch) {
 
   // 4) Ins Postfach legen
   if (!env.GITHUB_TOKEN || !env.REPO) return reply(502, 'postfach', cors);
+  const thumb = data.kind in THUMBS;
+  // Wichtig: Diese Prüfung steht VOR dem ersten „await“ – so kann sich keine zweite Anfrage dazwischenschieben.
+  const free = thumb ? takeSlot(brake.thumb, MAX_THUMBS_PER_HOUR) : takeSlot(brake.feedback, MAX_FEEDBACK_PER_HOUR);
+  if (!free) return reply(429, 'zu-viel', cors);
   const github = (method, path, body) => githubCall(env, fetchImpl, method, path, body);
   try {
-    const done = data.kind in THUMBS ? await addThumb(github, data) : await addFeedback(github, data);
+    const done = thumb ? await addThumb(github, data, brake) : await addFeedback(github, data);
     return done ? new Response(null, { status: 204, headers: cors }) : reply(429, 'zu-viel', cors);
   } catch (err) {
     // Nur ins eigene Protokoll (Cloudflare) – nach außen geht weder der Schlüssel noch GitHubs Antwort
@@ -144,15 +164,22 @@ async function addFeedback(github, { kind, text, where, version, device }) {
 }
 
 /** Daumen → Kommentar in EINEM Sammel-Eintrag (sonst gäbe es hunderte Einträge). false = Bremse. */
-async function addThumb(github, { kind, version, device }) {
-  const [found] = await github('GET', 'issues?labels=daumen&state=open&per_page=1');
-  const issue =
-    found ??
-    (await github('POST', 'issues', {
-      title: 'Daumen: Goodnotes-Export',
-      labels: ['daumen'],
-      body: 'Sammel-Eintrag: Jeder Kommentar ist ein Daumen nach einem Goodnotes-Export.',
-    }));
+async function addThumb(github, { kind, version, device }, brake) {
+  let [issue] = await github('GET', 'issues?labels=daumen&state=open&per_page=1');
+  if (!issue) {
+    // Legt gerade eine andere Anfrage den Sammel-Eintrag an? Dann nicht noch einen – sonst gäbe es viele davon.
+    if (brake.creating) return false;
+    brake.creating = true;
+    try {
+      issue = await github('POST', 'issues', {
+        title: 'Daumen: Goodnotes-Export',
+        labels: ['daumen'],
+        body: 'Sammel-Eintrag: Jeder Kommentar ist ein Daumen nach einem Goodnotes-Export.',
+      });
+    } finally {
+      brake.creating = false;
+    }
+  }
   const since = new Date(Date.now() - HOUR).toISOString();
   const recent = await github('GET', `issues/${issue.number}/comments?since=${encodeURIComponent(since)}&per_page=${MAX_THUMBS_PER_HOUR}`);
   if (recent.length >= MAX_THUMBS_PER_HOUR) return false;

@@ -10,7 +10,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - Reines HTML, CSS und JavaScript (ES-Module). **Kein Framework, kein Build-Schritt, keine Abhängigkeiten.**
 - Daten liegen im Browser (`localStorage`, Schlüssel `writegpt:v1`), Service Worker (`sw.js`) für Offline.
 - Lokal starten: `npm start` → http://localhost:8080 (braucht Node.js)
-- Tests: `npm test` (Node-Testrunner, aktuell 182 Tests in `tests/`)
+- Tests: `npm test` (Node-Testrunner, aktuell 187 Tests in `tests/`)
 - Hosting: GitHub Pages (Settings → Pages → Zweig `claude/bold-faraday-15484t`, Ordner `/ (root)`). `.nojekyll` nicht löschen.
 - Code liegt auf GitHub: `lterwersche-web/WriteGPT`, Zweig `claude/bold-faraday-15484t` (Remote `origin`).
 
@@ -155,7 +155,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
   eine Datei pro Seite, gleichmäßige Strichdicke (kein Füller-Verlauf), keine Textmarker, Titel „Unbenanntes Notizbuch“.
   Vom Besitzer auf dem iPad bestätigt für EINE Seite (Goodnotes 7.1.40, 4.12.2026): sichtbar, radierbar, Lasso geht.
   Offen: mehrere Seiten (= mehrere Dateien in einem Teilen-Vorgang) noch nicht bestätigt. Ein Goodnotes-Update kann es brechen.
-- **Feedback** (ab 1.8.0): Knopf „Feedback“ oben rechts (unter 640 px nur in den Einstellungen), Zeile „Feedback geben“ in den
+- **Feedback** (ab 1.8.0): Knopf „Feedback“ oben rechts (bis 720 px Breite nur in den Einstellungen – sonst ragt er aus der Kopfzeile), Zeile „Feedback geben“ in den
   Einstellungen, nach einem Goodnotes-Export der Streifen „Hat's in Goodnotes geklappt?“ (`.gn-ask`, `onAsk` in `write.js`;
   nach Daumen hoch für diese App-Version nicht mehr fragen: `ui.gnOkVersion`).
   **Alles ist unsichtbar, solange `FEEDBACK_URL` in `js/feedback.js` leer ist** – Stand jetzt: leer, der Besitzer muss erst
@@ -163,7 +163,11 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
   „Dein Text“, Zeichnungen, Namen oder Kennungen. App und Dienst müssen dieselben Werte kennen (`KINDS`, `WHERE`, `DEVICES` in
   `worker.js`; Test „App und Zwischendienst passen zusammen“). Ändert sich `worker.js`, muss der Besitzer den Code bei Cloudflare
   neu einfügen – das passiert NICHT von selbst.
-  Offen: echter Durchlauf mit GitHub (legt GitHub fehlende Etiketten selbst an? wie lange gilt der Schlüssel?) erst nach der Einrichtung prüfbar.
+  Flut-Bremse im Dienst: zählt selbst mit (`BRAKE`/`takeSlot` in `worker.js`, VOR dem ersten `await` – sonst rutschen gleichzeitige
+  Anfragen durch) und zählt zusätzlich bei GitHub nach. Sie gilt pro laufender Kopie des Dienstes, ist also eine Bremse, keine harte Grenze.
+  `worker.js` läuft in der echten Cloudflare-Laufzeit (workerd 1.20260730, lokal über miniflare geprüft – auch mit den zusätzlichen `export`s).
+  Offen: echter Durchlauf mit GitHub (legt GitHub fehlende Etiketten selbst an? wie lange gilt der Schlüssel?) erst nach der Einrichtung prüfbar –
+  dabei ZWEI Daumen schicken und auf genau EINEN Sammel-Eintrag achten (Plan, Task 8).
 - Untere Leiste: unter 790 px nur Symbole (die Knöpfe mit Text passen sonst nicht); der Text bleibt für Vorlese-Programme erhalten.
 - Offen: Goodnotes „Liniert schmal“, „Gepunktet“ und Größe A4 sind NICHT ausgemessen (PDFs fehlen) – nicht raten.
 - Offen: Kopiertes Bild in Goodnotes unscharf – Auflösung auf 24 px/mm erhöht, Bestätigung auf dem iPad fehlt.
