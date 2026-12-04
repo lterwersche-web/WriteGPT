@@ -17,6 +17,8 @@ import { canDraw, isPair } from '../charsets.js';
 import { openSampleDialog } from './sample.js';
 import { icon } from '../icons.js';
 import { toast, confirmDialog, showGoodnotesGuide, segmented, toggle, slider, de, esc } from '../ui.js';
+import { feedbackEnabled, sendFeedback, openFeedbackDialog } from '../feedback.js';
+import { APP_VERSION } from './settings.js';
 
 /** Anzeige für die Echtheits-Regler: ganz links "sauber", sonst Prozent */
 const percentOrClean = (v) => (v < 0.05 ? 'sauber' : `${Math.round(v * 100)} %`);
@@ -106,6 +108,14 @@ export function createWriteView(app) {
       </div>
     </div>
 
+    <!-- Frage nach einem Goodnotes-Export (nur wenn Feedback eingerichtet ist) -->
+    <div class="gn-ask" hidden role="group" aria-label="Rückmeldung zum Goodnotes-Export">
+      <span>Hat's in Goodnotes geklappt?</span>
+      <button class="btn btn-sm" data-act="gn-yes" aria-label="Ja, hat geklappt" title="Ja, hat geklappt">${icon('thumbUp')}</button>
+      <button class="btn btn-sm" data-act="gn-no" aria-label="Nein, hat nicht geklappt" title="Nein, hat nicht geklappt">${icon('thumbDown')}</button>
+      <button class="btn btn-sm btn-icon btn-ghost" data-act="gn-ask-close" aria-label="Schließen">${icon('close')}</button>
+    </div>
+
     <div class="toolbar">
       <div class="toolbar-group">
         <button class="btn btn-primary" data-act="goodnotes" title="Als Goodnotes-Datei mit echter Tinte – in Goodnotes radierbar">${icon('pen')}<span>In Goodnotes öffnen</span></button>
@@ -154,6 +164,7 @@ export function createWriteView(app) {
   const menuEl = $('.word-menu');
   const moreBtn = $('[data-act="more"]');
   const moreMenu = $('.more-menu');
+  const askEl = $('.gn-ask');
   const highlightEl = $('.word-highlight');
   const docsEl = $('.docs-popover');
 
@@ -319,6 +330,7 @@ export function createWriteView(app) {
     eraserOn = on;
     closeWordMenu();
     if (on) setPopover(false);
+    if (on) askEl.hidden = true; // an derselben Stelle liegt gleich die Radierer-Leiste
     setMoreMenu(false);
     eraserBar.hidden = !on;
     pagesEl.classList.toggle('erasing', on);
@@ -1144,6 +1156,7 @@ export function createWriteView(app) {
    */
   async function onGoodnotes() {
     if (!readyForExport()) return;
+    askEl.hidden = true;
     // 1) Falsche Seitengröße: nachfragen und umstellen – aber NICHT gleich exportieren (der Text bricht jetzt anders um)
     if (getState().pen.format !== 'GN') {
       const ok = await confirmDialog({
@@ -1180,6 +1193,8 @@ export function createWriteView(app) {
     canvas.width = canvas.height = 0; // Speicher freigeben (wichtig auf dem iPad)
     const result = await shareOrDownload(files);
     if (result === 'downloaded') toast('Gespeichert. Datei antippen → „In Goodnotes öffnen“.', 'success', 4000);
+    // Nachfragen, ob es geklappt hat – außer das Teilen wurde abgebrochen oder für diese Version kam schon ein Ja
+    if (result !== 'cancelled' && feedbackEnabled() && getState().ui.gnOkVersion !== APP_VERSION) askEl.hidden = false;
     warnMissing(l);
   }
 
@@ -1220,7 +1235,23 @@ export function createWriteView(app) {
     toast(`Schrift auf ${de(size)} mm verkleinert – passt jetzt.`, 'success');
   }
 
-  /** Button zeigt einen Lade-Kreisel, solange fn() arbeitet */
+/** Antwort auf „Hat's in Goodnotes geklappt?“: act = gn-yes | gn-no | gn-ask-close */
+  function onAsk(act) {
+    if (askEl.hidden) return; // Doppeltipp: der zweite Tipp kommt an, wenn der Streifen schon weg ist
+    askEl.hidden = true;
+    if (act === 'gn-ask-close') return;
+    const yes = act === 'gn-yes';
+    // Ohne „await“: Geht ein Daumen verloren (kein Netz), ist das egal – dafür soll keine Fehlermeldung stören
+    sendFeedback({ kind: yes ? 'daumen-hoch' : 'daumen-runter', where: 'goodnotes-export', version: APP_VERSION });
+    if (yes) {
+      update({ ui: { ...getState().ui, gnOkVersion: APP_VERSION } }); // für diese Version nicht nochmal fragen
+      toast('Nice, danke!', 'success');
+    } else {
+      openFeedbackDialog({ where: 'goodnotes-export', version: APP_VERSION, kind: 'problem' });
+    }
+  }
+
+    /** Button zeigt einen Lade-Kreisel, solange fn() arbeitet */
   function busy(btn, fn) {
     if (btn.classList.contains('loading')) return;
     btn.classList.add('loading');
@@ -1241,6 +1272,7 @@ export function createWriteView(app) {
     else if (act === 'pdf') busy(spin, onPdf);
     else if (act === 'goodnotes') busy(btn, onGoodnotes);
     else if (act === 'more') setMoreMenu(moreMenu.hidden);
+    else if (act === 'gn-yes' || act === 'gn-no' || act === 'gn-ask-close') onAsk(act);
     else if (act === 'pen') setPopover(popover.hidden);
     else if (act === 'docs') setDocsOpen(docsEl.hidden);
     else if (act === 'sample') {

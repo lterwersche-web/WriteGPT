@@ -87,6 +87,7 @@ function defaults() {
       penTab: 'pen', // zuletzt geöffneter Tab in "Stift & Papier"
       previewZoom: false, // Vorschau: false = ganze Seite sichtbar, true = groß (volle Breite)
       gnGuideSeen: false, // Anleitung „So kommt deine Schrift in Goodnotes“ schon gesehen?
+      gnOkVersion: '', // App-Version, für die „Hat's in Goodnotes geklappt?“ schon mit Ja beantwortet wurde
     },
   };
 }

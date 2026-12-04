@@ -73,7 +73,13 @@ test('Goodnotes-Anleitung: alter Speicherstand ohne den Wert lädt mit „nicht 
   const old = await import('../js/state.js?alt');
   assert.deepEqual(
     { ...old.getState().ui },
-    { eraseMode: 'close', onboarded: true, penTab: 'pen', previewZoom: false, gnGuideSeen: false },
+    { eraseMode: 'close', onboarded: true, penTab: 'pen', previewZoom: false, gnGuideSeen: false, gnOkVersion: '' },
   );
   assert.equal(old.getState().text, 'Hallo');
+});
+
+test('„Hat\'s geklappt?“: bei einem neuen Zustand ist noch keine Version als „geklappt“ gemerkt', async () => {
+  store.clear();
+  const fresh = await import('../js/state.js?neu2');
+  assert.equal(fresh.getState().ui.gnOkVersion, '');
 });
