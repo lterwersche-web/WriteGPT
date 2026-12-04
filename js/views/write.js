@@ -10,6 +10,7 @@ import { layoutDocument, fitSizeToArea, pageGeometry, pageLines, PAGE_FORMATS, G
 import { renderPage } from '../render.js';
 import { createPdf } from '../pdf.js';
 import { strokesToPng, copyImage, shareOrDownload, fileName } from '../export.js';
+import { goodnotesFile } from '../goodnotes.js';
 import { textKey, remapEdits, hasEdits } from '../edits.js';
 import { touchBlocked } from '../editor.js';
 import { canDraw, isPair } from '../charsets.js';
@@ -109,6 +110,7 @@ export function createWriteView(app) {
       <div class="toolbar-group">
         <button class="btn" data-act="copy">${icon('copy')}<span>Kopieren</span></button>
         <button class="btn" data-act="png">${icon('image')}<span>PNG</span></button>
+        <button class="btn" data-act="goodnotes" title="Goodnotes-Datei mit echter Tinte – in Goodnotes radierbar">${icon('pen')}<span>Goodnotes</span></button>
         <button class="btn btn-primary" data-act="pdf">${icon('file')}<span>PDF</span></button>
       </div>
       <div class="toolbar-group">
@@ -1115,6 +1117,32 @@ export function createWriteView(app) {
     warnMissing(l);
   }
 
+  /**
+   * Goodnotes-Datei mit echter Tinte: Dort kann man die Schrift radieren und mit dem Lasso verschieben.
+   * Pro Seite eine Datei (= ein Notizbuch mit einer Seite). Das Format ist aus Goodnotes 7.1.40 abgelesen, siehe goodnotes.js.
+   */
+  async function onGoodnotes() {
+    if (!readyForExport()) return;
+    const { pen } = getState();
+    if (pen.format !== 'GN') return toast('Das geht nur mit der Seitengröße „Goodnotes“ (Stift & Papier → Seite).', 'error', 4000);
+    const l = compute();
+    const pages = l.pages.filter((p) => p.strokes.length);
+    const files = [];
+    const canvas = document.createElement('canvas');
+    for (const [i, page] of pages.entries()) {
+      // Kleines Vorschaubild für die Goodnotes-Bibliothek (386 px breit wie bei Goodnotes selbst)
+      renderPage(canvas, page, l.geo, pen, { scale: 386 / l.geo.width, paper: true, missing: false });
+      const jpeg = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.8));
+      const thumbnail = jpeg && new Uint8Array(await jpeg.arrayBuffer());
+      const suffix = pages.length > 1 ? ` – Seite ${i + 1}` : '';
+      files.push(new File([goodnotesFile(page, pen, { thumbnail })], fileName('goodnotes', suffix), { type: 'application/octet-stream' }));
+    }
+    canvas.width = canvas.height = 0; // Speicher freigeben (wichtig auf dem iPad)
+    const result = await shareOrDownload(files);
+    if (result === 'downloaded') toast('Gespeichert. Datei antippen → „In Goodnotes öffnen“.', 'success', 4000);
+    warnMissing(l);
+  }
+
   async function onPaste() {
     try {
       const text = await navigator.clipboard.readText();
@@ -1168,6 +1196,7 @@ export function createWriteView(app) {
     if (act === 'copy') busy(btn, onCopy);
     else if (act === 'png') busy(btn, onPng);
     else if (act === 'pdf') busy(btn, onPdf);
+    else if (act === 'goodnotes') busy(btn, onGoodnotes);
     else if (act === 'pen') setPopover(popover.hidden);
     else if (act === 'docs') setDocsOpen(docsEl.hidden);
     else if (act === 'sample') {

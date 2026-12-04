@@ -10,7 +10,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - Reines HTML, CSS und JavaScript (ES-Module). **Kein Framework, kein Build-Schritt, keine Abhängigkeiten.**
 - Daten liegen im Browser (`localStorage`, Schlüssel `writegpt:v1`), Service Worker (`sw.js`) für Offline.
 - Lokal starten: `npm start` → http://localhost:8080 (braucht Node.js)
-- Tests: `npm test` (Node-Testrunner, aktuell 138 Tests in `tests/`)
+- Tests: `npm test` (Node-Testrunner, aktuell 147 Tests in `tests/`)
 - Hosting: GitHub Pages (Settings → Pages → Zweig `claude/bold-faraday-15484t`, Ordner `/ (root)`). `.nojekyll` nicht löschen.
 - Code liegt auf GitHub: `lterwersche-web/WriteGPT`, Zweig `claude/bold-faraday-15484t` (Remote `origin`).
 
@@ -30,6 +30,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 | `js/render.js` | Canvas: `strokeRuns`, Füller (`nibBuckets`), Textmarker, Papier |
 | `js/pdf.js` | Eigener PDF-Writer (Vektor, ExtGState für durchscheinenden Textmarker) |
 | `js/export.js` | PNG, Zwischenablage, Teilen/Download |
+| `js/goodnotes.js`, `js/goodnotes-template.js` | Seite als `.goodnotes`-Datei mit echter Tinte (in Goodnotes radierbar) + Vorlage dafür |
 | `js/ui.js`, `js/icons.js` | Dialoge, Toasts, Schalter, Slider, SVG-Icons |
 | `js/views/*.js` | Die drei Bereiche: write, font, settings – plus `sample.js` (Fenster „Schriftprobe“) |
 
@@ -67,7 +68,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - Bei Design/Aufbau-Entscheidungen erst nachfragen, wie es gewünscht ist.
 - Am Ende kurz erklären, **was** gemacht wurde und **wie** es funktioniert.
 
-## Stand (Version 1.5.0)
+## Stand (Version 1.6.0)
 - Schrift einrichten (Druck/halb verbunden/Schreibschrift, 1–5 Varianten, optionale Zeichen),
   Schritt-für-Schritt-Zeichnen (bewusst OHNE Vorlage – Abpausen macht die Schrift generisch), mehrere Schriften.
 - Schreiben: Live-Vorschau, Meine Texte, Radierer (Lücke/Zusammenrücken), Wort-Menü,
@@ -125,5 +126,16 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - **Zeichen:** optionale Sets Mathe, Sonderzeichen, Klammern & Striche (`[]{}|\_~`), Pfeile. Dazu **eigene Zeichen**
   (`font.custom`, String): in den Einstellungen hinzufügen oder über den Hinweis „Zeichen fehlt“ → „Jetzt zeichnen“.
   `canDraw(ch)` entscheidet, was zeichenbar ist (alles außer Leer-/Steuerzeichen und Akzent-Zusätzen).
+- **Goodnotes-Datei mit echter Tinte** (Knopf „Goodnotes“ in der unteren Leiste, `onGoodnotes` in `write.js`): TEST-Funktion.
+  Grund: Eingefügte Bilder/PDFs kann der Goodnotes-Radierer nicht radieren, echte Tinte schon.
+  Das Format ist nicht offiziell – abgelesen aus EINER Beispiel-Datei des Besitzers (Goodnotes 7.1.40, 3 Striche):
+  ZIP → Protobuf-Datensätze (`<Länge><Nachricht>`); `notes/<Seiten-Kennung + 1>` enthält pro Strich Kopf + Inhalt;
+  die Form ist ein „tpl“-Paket (Start + Kurvenstücke, Float32) in einem Apple-LZ4-Rahmen (`bv41 … bv4$`, bei uns unkomprimiert).
+  Einheiten: 132 pro Zoll (`UNITS_PER_MM`), Seite 834,24 × 1078,82. Alles außer den Strichen kommt aus der Vorlage
+  (`goodnotes-template.js` = die Beispiel-Datei); pro Export neue Kennungen + eigene Geräte-Kennung (9-Byte-Varint, 1:1 getauscht).
+  Die Tests vergleichen Byte für Byte mit der echten Datei. Grenzen: nur Format `GN`, Papier immer „liniert breit“,
+  eine Datei pro Seite, gleichmäßige Strichdicke (kein Füller-Verlauf), keine Textmarker, Titel „Unbenanntes Notizbuch“.
+  Offen: Auf dem iPad noch NICHT bestätigt – von hier aus lässt sich Goodnotes nicht starten. Ein Goodnotes-Update kann es brechen.
+- Untere Leiste: unter 790 px nur Symbole (sechs Knöpfe mit Text passen sonst nicht); der Text bleibt für Vorlese-Programme erhalten.
 - Offen: Goodnotes „Liniert schmal“, „Gepunktet“ und Größe A4 sind NICHT ausgemessen (PDFs fehlen) – nicht raten.
 - Offen: Kopiertes Bild in Goodnotes unscharf – Auflösung auf 24 px/mm erhöht, Bestätigung auf dem iPad fehlt.

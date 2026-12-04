@@ -160,9 +160,12 @@ export function showGoodnotesTip() {
   return infoDialog({
     title: 'Radieren in Goodnotes',
     body: `
-      <p>Der Goodnotes-Radierer entfernt nur Striche, die <strong>direkt in Goodnotes</strong> gezeichnet wurden.
+      <p>Der Goodnotes-Radierer entfernt nur <strong>echte Tinte</strong>.
       Eingefügte Bilder und PDFs kann er nicht radieren – das liegt an Goodnotes, nicht an WriteGPT.</p>
       <ol class="tip-list">
+        <li><strong>Neu (Test): Knopf „Goodnotes“.</strong> Er speichert die Seite als Goodnotes-Datei mit echter Tinte.
+          In Goodnotes öffnen → radieren, mit dem Lasso verschieben oder in ein anderes Notizbuch kopieren.
+          Textmarker fehlen dabei noch, und ein Goodnotes-Update kann die Funktion kaputt machen.</li>
         <li><strong>Am besten vorher:</strong> Hier in WriteGPT mit dem Radierer wegwischen oder ein Wort antippen
           → „Neu würfeln“. Erst danach kopieren.</li>
         <li><strong>Weiß-Trick in Goodnotes:</strong> Stift in Papierfarbe (meist Weiß) wählen und über die Stelle

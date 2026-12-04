@@ -4,7 +4,7 @@
 // Strategie "Netz zuerst": Mit Internet gibt's immer die neueste
 // Version, ohne Internet die gespeicherte Kopie aus dem Cache.
 
-const CACHE = 'writegpt-v5';
+const CACHE = 'writegpt-v6';
 const FILES = [
   './',
   './index.html',
@@ -23,6 +23,8 @@ const FILES = [
   './js/render.js',
   './js/pdf.js',
   './js/export.js',
+  './js/goodnotes.js',
+  './js/goodnotes-template.js',
   './js/editor.js',
   './js/icons.js',
   './js/ui.js',

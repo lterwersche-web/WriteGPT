@@ -65,6 +65,10 @@ als Bild zum Einfügen, als PNG oder als PDF.
 > **Radieren in Goodnotes:** Der Goodnotes-Radierer wirkt nur auf Striche, die direkt in
 > Goodnotes gezeichnet wurden – nicht auf eingefügte Bilder oder PDFs. Deshalb: vorher in
 > WriteGPT radieren, oder in Goodnotes mit einem weißen Stift drübermalen.
+>
+> **Neu (Test):** Der Knopf **„Goodnotes“** speichert die Seite als Goodnotes-Datei mit echter Tinte.
+> In Goodnotes geöffnet lässt sich die Schrift dort radieren und mit dem Lasso verschieben.
+> Das Dateiformat ist nicht offiziell (abgelesen aus Goodnotes 7.1.40) – ein Update kann es ändern.
 
 ---
 
@@ -111,6 +115,7 @@ WriteGPT/
 │   ├── render.js         Malt Striche & Papier auf ein <canvas>
 │   ├── pdf.js            Baut ein PDF selbst – ohne fremde Bibliothek
 │   ├── export.js         PNG, Zwischenablage, Teilen, Herunterladen
+│   ├── goodnotes.js      Goodnotes-Datei mit echter Tinte (+ goodnotes-template.js: Vorlage)
 │   ├── random.js         Wiederholbarer Zufall (für natürliche Schwankungen)
 │   ├── ui.js             Bausteine: Toast, Dialog, Schalter, Schieberegler
 │   ├── icons.js          Symbole als SVG

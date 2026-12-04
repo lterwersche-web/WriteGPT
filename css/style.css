@@ -2183,18 +2183,6 @@ input[type='range']::-moz-range-thumb {
     display: none;
   }
 
-  .toolbar .btn span {
-    display: none;
-  }
-
-  .toolbar .btn {
-    padding: 0 14px;
-  }
-
-  .toolbar .btn[data-act='pen'] span {
-    display: inline;
-  }
-
   .choice-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2284,4 +2272,22 @@ input[type='range']::-moz-range-thumb {
     transition: none !important;
     animation: none !important;
   }
+}/* Schmale Fenster (Handy, geteilter iPad-Bildschirm): untere Leiste nur mit Symbolen.
+   Sechs Knöpfe mit Text passen erst ab ca. 790 px nebeneinander. */
+@media (max-width: 790px) {
+  /* Text unsichtbar, aber für Vorlese-Programme noch da (deshalb nicht display: none) */
+  .toolbar .btn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .toolbar .btn {
+    padding: 0 14px;
+  }
 }
+
+
