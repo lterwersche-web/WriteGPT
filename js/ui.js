@@ -148,7 +148,7 @@ export function showOnboarding() {
 /** Übersicht der Tastenkürzel */
 export const SHORTCUTS = [
   ['⌘ ⇧ C', 'Text als Bild kopieren'],
-  ['⌘ ⇧ S', 'Als PDF teilen'],
+  ['⌘ ⇧ S', 'In Goodnotes öffnen'],
   ['⌘ E', 'Radierer an/aus'],
   ['⌘ Z', 'Radieren/Würfeln rückgängig (außerhalb des Textfelds)'],
   ['Esc', 'Menüs schließen'],

@@ -108,10 +108,15 @@ export function createWriteView(app) {
 
     <div class="toolbar">
       <div class="toolbar-group">
-        <button class="btn" data-act="copy">${icon('copy')}<span>Kopieren</span></button>
-        <button class="btn" data-act="png">${icon('image')}<span>PNG</span></button>
-        <button class="btn" data-act="goodnotes" title="Goodnotes-Datei mit echter Tinte – in Goodnotes radierbar">${icon('pen')}<span>Goodnotes</span></button>
-        <button class="btn btn-primary" data-act="pdf">${icon('file')}<span>PDF</span></button>
+        <button class="btn btn-primary" data-act="goodnotes" title="Als Goodnotes-Datei mit echter Tinte – in Goodnotes radierbar">${icon('pen')}<span>In Goodnotes öffnen</span></button>
+        <button class="btn" data-act="gn-help" aria-label="So geht's" title="So geht's">${icon('help')}</button>
+        <button class="btn" data-act="more" aria-haspopup="menu" aria-expanded="false" title="Kopieren, PNG, PDF">${icon('more')}<span>Mehr</span></button>
+      </div>
+      <!-- Menü „Mehr“: die alten Wege. Die Einträge heißen wie früher die Knöpfe (data-act), der Klick-Verteiler unten kennt sie also schon. -->
+      <div class="more-menu word-menu" hidden role="menu" aria-label="Weitere Wege">
+        <button role="menuitem" data-act="copy">${icon('copy')}<span>Kopieren</span></button>
+        <button role="menuitem" data-act="png">${icon('image')}<span>PNG</span></button>
+        <button role="menuitem" data-act="pdf">${icon('file')}<span>PDF</span></button>
       </div>
       <div class="toolbar-group">
         <button class="btn" data-act="eraser" aria-pressed="false">${icon('eraser')}<span>Radierer</span></button>
@@ -147,6 +152,8 @@ export function createWriteView(app) {
   const eraserBar = $('.eraser-bar');
   const cursorEl = $('.eraser-cursor');
   const menuEl = $('.word-menu');
+  const moreBtn = $('[data-act="more"]');
+  const moreMenu = $('.more-menu');
   const highlightEl = $('.word-highlight');
   const docsEl = $('.docs-popover');
 
@@ -312,6 +319,7 @@ export function createWriteView(app) {
     eraserOn = on;
     closeWordMenu();
     if (on) setPopover(false);
+    setMoreMenu(false);
     eraserBar.hidden = !on;
     pagesEl.classList.toggle('erasing', on);
     el.classList.toggle('is-erasing', on);
@@ -546,6 +554,17 @@ export function createWriteView(app) {
     menuWord = null;
     menuEl.hidden = true;
     highlightEl.hidden = true;
+  }
+
+  /** Menü „Mehr“ (Kopieren, PNG, PDF) über dem Knopf zeigen oder verstecken */
+  function setMoreMenu(open) {
+    moreMenu.hidden = !open;
+    moreBtn.setAttribute('aria-expanded', open);
+    if (!open) return;
+    // Linke Kante am Knopf – aber nie über den Fensterrand hinaus. „left“ zählt ab der Leiste, deshalb bar.left abziehen.
+    const bar = moreMenu.parentElement.getBoundingClientRect();
+    const left = Math.min(moreBtn.getBoundingClientRect().left, window.innerWidth - moreMenu.offsetWidth - 8);
+    moreMenu.style.left = `${Math.max(8, left) - bar.left}px`;
   }
 
   function wordAction(act) {
@@ -1015,6 +1034,7 @@ export function createWriteView(app) {
     if (!popover.hidden && !popover.contains(e.target) && !e.target.closest('[data-act="pen"]')) setPopover(false);
     if (!docsEl.hidden && !docsEl.contains(e.target) && !e.target.closest('[data-act="docs"]') && !e.target.closest('.dialog')) setDocsOpen(false);
     if (menuWord && !menuEl.contains(e.target)) closeWordMenu();
+    if (!moreMenu.hidden && !moreMenu.contains(e.target) && !e.target.closest('[data-act="more"]')) setMoreMenu(false);
   });
 
   // ── Tastenkürzel (iPad mit Tastatur, Mac, PC) ─────────────
@@ -1025,10 +1045,10 @@ export function createWriteView(app) {
     const inText = !!e.target.closest?.('input, textarea');
     if (mod && e.shiftKey && key === 'c') {
       e.preventDefault();
-      busy($('[data-act="copy"]'), onCopy);
+      busy(moreBtn, onCopy);
     } else if (mod && e.shiftKey && key === 's') {
       e.preventDefault();
-      busy($('[data-act="pdf"]'), onPdf);
+      busy($('[data-act="goodnotes"]'), onGoodnotes);
     } else if (mod && !e.shiftKey && key === 'e') {
       e.preventDefault();
       setEraser(!eraserOn);
@@ -1039,6 +1059,7 @@ export function createWriteView(app) {
       setPopover(false);
       setDocsOpen(false);
       closeWordMenu();
+      setMoreMenu(false);
       if (eraserOn) setEraser(false);
     }
   });
@@ -1193,10 +1214,14 @@ export function createWriteView(app) {
     const btn = e.target.closest('[data-act]');
     if (!btn || btn.disabled) return;
     const act = btn.dataset.act;
-    if (act === 'copy') busy(btn, onCopy);
-    else if (act === 'png') busy(btn, onPng);
-    else if (act === 'pdf') busy(btn, onPdf);
+    // Eintrag aus dem Menü „Mehr“: Menü schließen, der Lade-Kreisel dreht sich dann am Knopf „Mehr“
+    const spin = btn.closest('.more-menu') ? moreBtn : btn;
+    if (spin !== btn) setMoreMenu(false);
+    if (act === 'copy') busy(spin, onCopy);
+    else if (act === 'png') busy(spin, onPng);
+    else if (act === 'pdf') busy(spin, onPdf);
     else if (act === 'goodnotes') busy(btn, onGoodnotes);
+    else if (act === 'more') setMoreMenu(moreMenu.hidden);
     else if (act === 'pen') setPopover(popover.hidden);
     else if (act === 'docs') setDocsOpen(docsEl.hidden);
     else if (act === 'sample') {

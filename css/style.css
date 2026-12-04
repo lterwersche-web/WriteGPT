@@ -646,6 +646,9 @@ kbd {
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
   border-top: 0.5px solid var(--separator);
+  /* Anker für das Menü „Mehr“, das über der Leiste aufklappt */
+  position: relative;
+  z-index: 4;
 }
 
 .toolbar-group {
@@ -1247,6 +1250,33 @@ input[type='range']::-moz-range-thumb {
 .word-menu .icon {
   width: 16px;
   height: 16px;
+}
+
+/* Menü „Mehr“ (Kopieren, PNG, PDF): sieht aus wie das Wort-Menü, klappt aber über der unteren Leiste auf.
+   Steht absichtlich NACH den Regeln des Wort-Menüs – bei gleich starken Regeln gewinnt die spätere. */
+.more-menu {
+  bottom: calc(100% + 8px);
+  flex-direction: column;
+  min-width: 190px;
+}
+
+.more-menu::after {
+  display: none;
+}
+
+.more-menu button {
+  padding: 11px 14px;
+  font-size: 15px;
+}
+
+/* Trennlinie waagerecht statt senkrecht */
+.more-menu button + button::before {
+  left: 12px;
+  right: 12px;
+  top: -0.5px;
+  bottom: auto;
+  width: auto;
+  height: 0.5px;
 }
 
 /* Info-Dialog (Goodnotes-Tipp) */
