@@ -160,9 +160,11 @@ test('goodnotesFile: eigene Geräte-Kennung pro Datei – die aus der Vorlage ko
     const files = unzip(bytes);
     const all = Buffer.concat(Object.values(files).map((f) => Buffer.from(f)));
     assert.equal(all.indexOf(TEMPLATE_ACTOR), -1, 'Kennung der Vorlage ist weg');
-    // erster Strich: Kopf = … Feld 2 (10 Bytes) → Feld 8 = Kennung (Marke 0x40 + 9 Bytes)
+    // erster Strich: Kopf = Länge (1 Byte) · Feld 1 (38 Bytes) · Feld 2 (Marke, Länge, Inhalt) · Feld 8 = Kennung (Marke 0x40 + 9 Bytes).
+    // Feld 2 enthält eine Zufallszahl und ist deshalb NICHT immer gleich lang – seine Länge steht im Byte nach der Marke.
     const notes = Buffer.from(files[Object.keys(files).find((n) => n.startsWith('notes/'))]);
-    const at = notes.indexOf(0x40, 1 + 38 + 10);
+    const at = 1 + 38 + 2 + notes[1 + 38 + 1];
+    assert.equal(notes[at], 0x40, 'an dieser Stelle beginnt Feld 8');
     const actor = notes.subarray(at + 1, at + 10);
     assert.ok(actor.subarray(0, 8).every((b) => b & 0x80) && !(actor[8] & 0x80), 'wieder 9 Bytes lang');
     // dieselbe Kennung steht in allen 8 Ereignissen und in jedem Strich-Kopf

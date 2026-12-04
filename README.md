@@ -73,6 +73,15 @@ als echte Tinte für Goodnotes (dort radierbar) – oder als Bild, PNG oder PDF.
 
 ---
 
+## Feedback
+
+Nutzer können direkt in der App Rückmeldung geben (Problem, Idee oder Lob) – anonym: Gesendet werden nur der
+Feedback-Text, der Bereich der App, die App-Version und die Geräte-Art. Die Rückmeldungen landen in einem
+privaten GitHub-Projekt. Dazwischen sitzt ein kleiner Dienst (`feedback-worker/worker.js`), der als einziger
+den Schlüssel dafür kennt.
+
+Die Feedback-Knöpfe erscheinen erst, wenn das eingerichtet ist: [docs/feedback-einrichten.md](docs/feedback-einrichten.md).
+
 ## Die App online stellen (GitHub Pages, kostenlos)
 
 1. Auf GitHub ins Repository → **Settings** → **Pages**
@@ -117,6 +126,7 @@ WriteGPT/
 │   ├── pdf.js            Baut ein PDF selbst – ohne fremde Bibliothek
 │   ├── export.js         PNG, Zwischenablage, Teilen, Herunterladen
 │   ├── goodnotes.js      Goodnotes-Datei mit echter Tinte (+ goodnotes-template.js: Vorlage)
+│   ├── feedback.js       Feedback senden + Feedback-Fenster
 │   ├── random.js         Wiederholbarer Zufall (für natürliche Schwankungen)
 │   ├── ui.js             Bausteine: Toast, Dialog, Schalter, Schieberegler
 │   ├── icons.js          Symbole als SVG
@@ -124,6 +134,7 @@ WriteGPT/
 ├── sw.js                 Service Worker → App funktioniert offline
 ├── manifest.webmanifest  Infos für „Zum Home-Bildschirm“ (Name, Icon, Farben)
 ├── icons/                App-Icons
+├── feedback-worker/      Zwischendienst fürs Feedback (läuft bei Cloudflare, nicht in der App)
 ├── tests/                Automatische Tests (node --test)
 └── tools/                Mini-Server + Icon-Generator
 ```
