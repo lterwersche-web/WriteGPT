@@ -16,7 +16,7 @@ import { touchBlocked } from '../editor.js';
 import { canDraw, isPair } from '../charsets.js';
 import { openSampleDialog } from './sample.js';
 import { icon } from '../icons.js';
-import { toast, confirmDialog, showGoodnotesTip, segmented, toggle, slider, de, esc } from '../ui.js';
+import { toast, confirmDialog, showGoodnotesGuide, segmented, toggle, slider, de, esc } from '../ui.js';
 
 /** Anzeige für die Echtheits-Regler: ganz links "sauber", sonst Prozent */
 const percentOrClean = (v) => (v < 0.05 ? 'sauber' : `${Math.round(v * 100)} %`);
@@ -1144,8 +1144,27 @@ export function createWriteView(app) {
    */
   async function onGoodnotes() {
     if (!readyForExport()) return;
+    // 1) Falsche Seitengröße: nachfragen und umstellen – aber NICHT gleich exportieren (der Text bricht jetzt anders um)
+    if (getState().pen.format !== 'GN') {
+      const ok = await confirmDialog({
+        title: 'Seitengröße umstellen?',
+        message: 'Die Goodnotes-Datei gibt es nur in der Seitengröße „Goodnotes“. Jetzt umstellen?',
+        confirm: 'Umstellen',
+      });
+      if (ok) {
+        // dieselbe Änderung wie Stift & Papier → Seite → „Goodnotes“ (inkl. passendem Zeilenabstand)
+        update({ pen: { ...getState().pen, format: 'GN', ...gnLine(getState().pen.paper) } });
+        if (!popover.hidden) buildPenPanel();
+        toast('Umgestellt. Schau kurz in die Vorschau und tippe dann nochmal.', 'success', 4000);
+      }
+      return;
+    }
+    // 2) Beim allerersten Mal: erst die Anleitung. Ihr Knopf ist ein frischer Tipp – den braucht Safari fürs Teilen-Menü.
+    if (!getState().ui.gnGuideSeen) {
+      update({ ui: { ...getState().ui, gnGuideSeen: true } });
+      if (!(await showGoodnotesGuide({ start: true }))) return;
+    }
     const { pen } = getState();
-    if (pen.format !== 'GN') return toast('Das geht nur mit der Seitengröße „Goodnotes“ (Stift & Papier → Seite).', 'error', 4000);
     const l = compute();
     const pages = l.pages.filter((p) => p.strokes.length);
     const files = [];
@@ -1235,7 +1254,7 @@ export function createWriteView(app) {
       schedule();
     }
     else if (act === 'eraser-done') setEraser(false);
-    else if (act === 'gn-tip') showGoodnotesTip();
+    else if (act === 'gn-tip' || act === 'gn-help') showGoodnotesGuide();
     else if (act === 'undo-edit') {
       const prev = history.pop();
       if (prev) setEdits(remapEdits(prev, getState().edits.key));

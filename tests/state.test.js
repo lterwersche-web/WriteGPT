@@ -58,3 +58,22 @@ test('Backup enthält alle Schriften und lässt sich wieder laden', async () => 
   S.importBackup(json);
   assert.equal(S.allFonts().length, 2);
 });
+
+// ── Anleitung für Goodnotes (ui.gnGuideSeen) ──
+// state.js liest den Speicher beim Laden. Mit „?name“ am Pfad lädt Node die Datei ein zweites Mal – wie ein neuer App-Start.
+test('Goodnotes-Anleitung: bei einem ganz neuen Zustand noch nicht gesehen', async () => {
+  store.clear();
+  const fresh = await import('../js/state.js?neu');
+  assert.equal(fresh.getState().ui.gnGuideSeen, false);
+});
+
+test('Goodnotes-Anleitung: alter Speicherstand ohne den Wert lädt mit „nicht gesehen“, der Rest bleibt', async () => {
+  store.clear();
+  store.set('writegpt:v1', JSON.stringify({ text: 'Hallo', ui: { onboarded: true, eraseMode: 'close' } }));
+  const old = await import('../js/state.js?alt');
+  assert.deepEqual(
+    { ...old.getState().ui },
+    { eraseMode: 'close', onboarded: true, penTab: 'pen', previewZoom: false, gnGuideSeen: false },
+  );
+  assert.equal(old.getState().text, 'Hallo');
+});

@@ -10,7 +10,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - Reines HTML, CSS und JavaScript (ES-Module). **Kein Framework, kein Build-Schritt, keine Abhängigkeiten.**
 - Daten liegen im Browser (`localStorage`, Schlüssel `writegpt:v1`), Service Worker (`sw.js`) für Offline.
 - Lokal starten: `npm start` → http://localhost:8080 (braucht Node.js)
-- Tests: `npm test` (Node-Testrunner, aktuell 147 Tests in `tests/`)
+- Tests: `npm test` (Node-Testrunner, aktuell 149 Tests in `tests/`)
 - Hosting: GitHub Pages (Settings → Pages → Zweig `claude/bold-faraday-15484t`, Ordner `/ (root)`). `.nojekyll` nicht löschen.
 - Code liegt auf GitHub: `lterwersche-web/WriteGPT`, Zweig `claude/bold-faraday-15484t` (Remote `origin`).
 
@@ -68,7 +68,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - Bei Design/Aufbau-Entscheidungen erst nachfragen, wie es gewünscht ist.
 - Am Ende kurz erklären, **was** gemacht wurde und **wie** es funktioniert.
 
-## Stand (Version 1.6.0)
+## Stand (Version 1.7.0)
 - Schrift einrichten (Druck/halb verbunden/Schreibschrift, 1–5 Varianten, optionale Zeichen),
   Schritt-für-Schritt-Zeichnen (bewusst OHNE Vorlage – Abpausen macht die Schrift generisch), mehrere Schriften.
 - Schreiben: Live-Vorschau, Meine Texte, Radierer (Lücke/Zusammenrücken), Wort-Menü,
@@ -126,8 +126,12 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - **Zeichen:** optionale Sets Mathe, Sonderzeichen, Klammern & Striche (`[]{}|\_~`), Pfeile. Dazu **eigene Zeichen**
   (`font.custom`, String): in den Einstellungen hinzufügen oder über den Hinweis „Zeichen fehlt“ → „Jetzt zeichnen“.
   `canDraw(ch)` entscheidet, was zeichenbar ist (alles außer Leer-/Steuerzeichen und Akzent-Zusätzen).
-- **Goodnotes-Datei mit echter Tinte** (Knopf „Goodnotes“ in der unteren Leiste, `onGoodnotes` in `write.js`): TEST-Funktion.
+- **Goodnotes-Datei mit echter Tinte = HAUPTWEG** (blauer Knopf „In Goodnotes öffnen“ in der unteren Leiste, `onGoodnotes` in `write.js`, ⌘⇧S).
   Grund: Eingefügte Bilder/PDFs kann der Goodnotes-Radierer nicht radieren, echte Tinte schon.
+  Kopieren/PNG/PDF liegen im Menü „Mehr“ (`setMoreMenu`, `.more-menu` – Einträge behalten `data-act="copy|png|pdf"`).
+  Reihenfolge in `onGoodnotes`: falsche Seitengröße → Rückfrage „Jetzt umstellen?“ (stellt um, exportiert NICHT) →
+  beim allerersten Mal Anleitung (`showGoodnotesGuide({ start: true })`, gemerkt in `ui.gnGuideSeen`; ihr Knopf ist der
+  frische Tipp, den Safari fürs Teilen-Menü braucht) → Export. „?“ (`gn-help`) zeigt dieselbe Anleitung ohne Export.
   Das Format ist nicht offiziell – abgelesen aus EINER Beispiel-Datei des Besitzers (Goodnotes 7.1.40, 3 Striche):
   ZIP → Protobuf-Datensätze (`<Länge><Nachricht>`); `notes/<Seiten-Kennung + 1>` enthält pro Strich Kopf + Inhalt;
   die Form ist ein „tpl“-Paket (Start + Kurvenstücke, Float32) in einem Apple-LZ4-Rahmen (`bv41 … bv4$`, bei uns unkomprimiert).
@@ -135,7 +139,8 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
   (`goodnotes-template.js` = die Beispiel-Datei); pro Export neue Kennungen + eigene Geräte-Kennung (9-Byte-Varint, 1:1 getauscht).
   Die Tests vergleichen Byte für Byte mit der echten Datei. Grenzen: nur Format `GN`, Papier immer „liniert breit“,
   eine Datei pro Seite, gleichmäßige Strichdicke (kein Füller-Verlauf), keine Textmarker, Titel „Unbenanntes Notizbuch“.
-  Offen: Auf dem iPad noch NICHT bestätigt – von hier aus lässt sich Goodnotes nicht starten. Ein Goodnotes-Update kann es brechen.
-- Untere Leiste: unter 790 px nur Symbole (sechs Knöpfe mit Text passen sonst nicht); der Text bleibt für Vorlese-Programme erhalten.
+  Vom Besitzer auf dem iPad bestätigt für EINE Seite (Goodnotes 7.1.40, 4.12.2026): sichtbar, radierbar, Lasso geht.
+  Offen: mehrere Seiten (= mehrere Dateien in einem Teilen-Vorgang) noch nicht bestätigt. Ein Goodnotes-Update kann es brechen.
+- Untere Leiste: unter 790 px nur Symbole (die Knöpfe mit Text passen sonst nicht); der Text bleibt für Vorlese-Programme erhalten.
 - Offen: Goodnotes „Liniert schmal“, „Gepunktet“ und Größe A4 sind NICHT ausgemessen (PDFs fehlen) – nicht raten.
 - Offen: Kopiertes Bild in Goodnotes unscharf – Auflösung auf 24 px/mm erhöht, Bestätigung auf dem iPad fehlt.

@@ -1280,7 +1280,8 @@ input[type='range']::-moz-range-thumb {
 }
 
 /* Info-Dialog (Goodnotes-Tipp) */
-.dialog-info {
+/* „.dialog.dialog-info“ (zwei Klassen) ist stärker als die allgemeine Regel „.dialog“ weiter unten – sonst gewinnt deren Breite */
+.dialog.dialog-info {
   width: min(460px, calc(100vw - 40px));
 }
 
@@ -1331,11 +1332,20 @@ input[type='range']::-moz-range-thumb {
   color: var(--accent);
 }
 
-.tip-list {
-  margin: 12px 0 0;
-  padding-left: 20px;
+/* Kasten „Gut zu wissen“ in der Goodnotes-Anleitung */
+.guide-note {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--fill);
+  font-size: 14px;
+}
+
+.guide-note ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
   display: grid;
-  gap: 8px;
+  gap: 4px;
 }
 
 /* ── 7. 🔤 Meine Schrift ────────────────────────────────────── */

@@ -62,6 +62,7 @@ export function confirmDialog({ title, message, confirm = 'OK', cancel = 'Abbrec
 
 /**
  * Info-Fenster mit einem Button. body = HTML (nur eigene, feste Texte!)
+ * Ergebnis: true = Button getippt, false = anders geschlossen (z.B. Esc)
  */
 export function infoDialog({ title, body, confirm = 'Alles klar' }) {
   return new Promise((resolve) => {
@@ -72,15 +73,15 @@ export function infoDialog({ title, body, confirm = 'Alles klar' }) {
     dlg.querySelector('h3').textContent = title;
     const btn = dlg.querySelector('button');
     btn.textContent = confirm;
-    const close = () => {
+    const close = (result) => {
       dlg.close();
       dlg.remove();
-      resolve();
+      resolve(result);
     };
-    btn.onclick = close;
+    btn.onclick = () => close(true);
     dlg.addEventListener('cancel', (e) => {
       e.preventDefault();
-      close();
+      close(false);
     });
     document.body.append(dlg);
     dlg.showModal();
@@ -139,8 +140,8 @@ export function showOnboarding() {
           <span>Unter „Meine Schrift“ jedes Zeichen einmal mit dem Apple Pencil zeichnen (ca. 15–20 Min., wird automatisch gespeichert).</span></div></li>
         <li><span class="ob-icon">${icon('paste')}</span><div><strong>Text einfügen</strong>
           <span>Unter „Schreiben“ z.B. eine ChatGPT-Antwort einfügen – Überschriften, Listen & Formeln werden automatisch umgewandelt.</span></div></li>
-        <li><span class="ob-icon">${icon('copy')}</span><div><strong>Ab nach Goodnotes</strong>
-          <span>„Kopieren“ und in Goodnotes einsetzen – oder als PDF teilen. Vorher kannst du noch radieren oder Wörter neu würfeln.</span></div></li>
+        <li><span class="ob-icon">${icon('pen')}</span><div><strong>Ab nach Goodnotes</strong>
+          <span>„In Goodnotes öffnen“ antippen – dort ist deine Schrift echte Tinte, die du radieren und verschieben kannst. Kopieren und PDF gibt es unter „Mehr“.</span></div></li>
       </ol>`,
   });
 }
@@ -155,23 +156,33 @@ export const SHORTCUTS = [
   ['↵ / ← →', 'Beim Zeichnen: weiter / vor & zurück'],
 ];
 
-/** Erklärt, warum Goodnotes eingefügte Schrift nicht radieren kann – und was trotzdem geht */
-export function showGoodnotesTip() {
+/**
+ * Anleitung: So kommt die Schrift als echte Tinte nach Goodnotes.
+ * start = true → beim allerersten Export; der Knopf heißt dann „Verstanden, los“ und der Aufrufer exportiert danach.
+ */
+export function showGoodnotesGuide({ start = false } = {}) {
   return infoDialog({
-    title: 'Radieren in Goodnotes',
+    title: 'So kommt deine Schrift in Goodnotes',
+    confirm: start ? 'Verstanden, los' : 'Alles klar',
     body: `
-      <p>Der Goodnotes-Radierer entfernt nur <strong>echte Tinte</strong>.
-      Eingefügte Bilder und PDFs kann er nicht radieren – das liegt an Goodnotes, nicht an WriteGPT.</p>
-      <ol class="tip-list">
-        <li><strong>Neu (Test): Knopf „Goodnotes“.</strong> Er speichert die Seite als Goodnotes-Datei mit echter Tinte.
-          In Goodnotes öffnen → radieren, mit dem Lasso verschieben oder in ein anderes Notizbuch kopieren.
-          Textmarker fehlen dabei noch, und ein Goodnotes-Update kann die Funktion kaputt machen.</li>
-        <li><strong>Am besten vorher:</strong> Hier in WriteGPT mit dem Radierer wegwischen oder ein Wort antippen
-          → „Neu würfeln“. Erst danach kopieren.</li>
-        <li><strong>Weiß-Trick in Goodnotes:</strong> Stift in Papierfarbe (meist Weiß) wählen und über die Stelle
-          malen – sieht aus wie wegradiert. Klappt nur auf weißem bzw. einfarbigem Papier.</li>
-        <li><strong>Ganzes Bild weg:</strong> Lasso-Werkzeug → Bild auswählen → Löschen.</li>
-      </ol>`,
+      <ol class="onboarding-steps">
+        <li><span class="ob-icon">${icon('share')}</span><div><strong>„In Goodnotes öffnen“ antippen</strong>
+          <span>Im Teilen-Menü <strong>Goodnotes</strong> wählen. Am Computer wird die Datei gespeichert – dann die Datei öffnen.</span></div></li>
+        <li><span class="ob-icon">${icon('docs')}</span><div><strong>Goodnotes legt ein neues Notizbuch an</strong>
+          <span>Darin liegt deine Seite.</span></div></li>
+        <li><span class="ob-icon">${icon('eraser')}</span><div><strong>Deine Schrift ist dort echte Tinte</strong>
+          <span>Radieren, mit dem Lasso verschieben – oder mit dem Lasso kopieren und in dein eigentliches Notizbuch einsetzen.</span></div></li>
+      </ol>
+      <div class="guide-note">
+        <strong>Gut zu wissen</strong>
+        <ul>
+          <li>Mehrere Seiten = mehrere Dateien, eine pro Seite.</li>
+          <li>Das Papier ist „liniert breit“ – in Goodnotes kannst du es umstellen.</li>
+          <li>Textmarker und Füller-Verlauf kommen noch nicht mit.</li>
+          <li>Das geht nur mit der Seitengröße „Goodnotes“.</li>
+          <li>Kopieren, PNG und PDF findest du unter „Mehr“ – die kann Goodnotes aber nicht radieren.</li>
+        </ul>
+      </div>`,
   });
 }
 

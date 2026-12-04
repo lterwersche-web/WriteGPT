@@ -4,7 +4,7 @@
 
 Du zeichnest einmal deine Buchstaben mit dem Apple Pencil. Danach kannst du jeden Text
 (z.B. eine Antwort von ChatGPT) einfügen und bekommst ihn in deiner Handschrift zurück:
-als Bild zum Einfügen, als PNG oder als PDF.
+als echte Tinte für Goodnotes (dort radierbar) – oder als Bild, PNG oder PDF.
 
 ---
 
@@ -15,7 +15,7 @@ als Bild zum Einfügen, als PNG oder als PDF.
 | 1 | **Meine Schrift** | Drei Fragen beantworten: Schreibstil, wie oft du jedes Zeichen zeichnest (1–3×), welche Zeichen du brauchst. |
 | 2 | **Meine Schrift** | Schritt für Schritt zeichnen: a → a → a → b → … Alles wird automatisch gespeichert. |
 | 3 | **Schreiben** | Text links einfügen → rechts erscheint die Live-Vorschau in deiner Handschrift. |
-| 4 | **Schreiben** | **Kopieren** (direkt in Goodnotes einfügen), **PNG** oder **PDF** (über „Teilen“ → Goodnotes). |
+| 4 | **Schreiben** | **In Goodnotes öffnen** (blauer Knopf): Die Seite kommt als echte Tinte nach Goodnotes – dort radierbar. Unter **Mehr** gibt es weiter Kopieren, PNG und PDF. |
 
 **Gut zu wissen**
 
@@ -54,7 +54,7 @@ als Bild zum Einfügen, als PNG oder als PDF.
 - **Meine Texte:** beliebig viele Texte speichern und wechseln (inkl. Radierungen).
 - **Meine Schriften:** mehrere Handschriften (z.B. Druck- & Schreibschrift, Geschwister).
 - **Beispiel ausprobieren:** ein Klick zeigt alle Lernzettel-Funktionen.
-- **Tastenkürzel:** ⌘⇧C kopieren · ⌘⇧S PDF · ⌘E Radierer · ⌘Z rückgängig · Esc schließen.
+- **Tastenkürzel:** ⌘⇧C kopieren · ⌘⇧S in Goodnotes öffnen · ⌘E Radierer · ⌘Z rückgängig · Esc schließen.
 - Unter **Stift & Papier** stellst du Tintenfarbe, Stiftdicke, Größe, Abstände, **Variation**
   (wie stark sich gleiche Buchstaben unterscheiden), **Unruhe** (wie unruhig die Schrift auf der Zeile sitzt),
   **Neigung** (Schräglage), den Stift (Fineliner, Kuli, Bleistift, Füller)
@@ -62,13 +62,14 @@ als Bild zum Einfügen, als PNG oder als PDF.
 - **Neu mischen** würfelt die Zufalls-Schwankungen neu.
 - Alles bleibt **auf deinem Gerät**. Mach in den Einstellungen ab und zu ein **Backup**.
 
-> **Radieren in Goodnotes:** Der Goodnotes-Radierer wirkt nur auf Striche, die direkt in
-> Goodnotes gezeichnet wurden – nicht auf eingefügte Bilder oder PDFs. Deshalb: vorher in
-> WriteGPT radieren, oder in Goodnotes mit einem weißen Stift drübermalen.
+> **In Goodnotes radieren:** Der blaue Knopf **„In Goodnotes öffnen“** speichert die Seite als
+> Goodnotes-Datei mit echter Tinte. In Goodnotes geöffnet lässt sich die Schrift radieren und mit dem
+> Lasso verschieben. Eingefügte Bilder und PDFs (Menü „Mehr“) kann der Goodnotes-Radierer dagegen
+> nicht radieren – das liegt an Goodnotes.
 >
-> **Neu (Test):** Der Knopf **„Goodnotes“** speichert die Seite als Goodnotes-Datei mit echter Tinte.
-> In Goodnotes geöffnet lässt sich die Schrift dort radieren und mit dem Lasso verschieben.
-> Das Dateiformat ist nicht offiziell (abgelesen aus Goodnotes 7.1.40) – ein Update kann es ändern.
+> Grenzen: eine Datei pro Seite, Papier „liniert breit“, nur Seitengröße „Goodnotes“, noch ohne
+> Textmarker und Füller-Verlauf. Das Dateiformat ist nicht offiziell (abgelesen aus Goodnotes 7.1.40) –
+> ein Goodnotes-Update kann es ändern.
 
 ---
 

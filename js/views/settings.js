@@ -11,9 +11,9 @@ import { openSampleDialog } from './sample.js';
 import { STYLES } from '../layout.js';
 import { shareOrDownload } from '../export.js';
 import { icon } from '../icons.js';
-import { toast, confirmDialog, promptDialog, showGoodnotesTip, showOnboarding, SHORTCUTS, segmented, toggle, esc } from '../ui.js';
+import { toast, confirmDialog, promptDialog, showGoodnotesGuide, showOnboarding, SHORTCUTS, segmented, toggle, esc } from '../ui.js';
 
-export const APP_VERSION = '1.6.0';
+export const APP_VERSION = '1.7.0';
 
 export function createSettingsView(app) {
   const el = document.createElement('section');
@@ -106,11 +106,9 @@ export function createSettingsView(app) {
         <h2 class="group-title">So kommt der Text in Goodnotes</h2>
         <section class="card install-card">
           <ol class="install-steps">
-            <li><span class="step-num">${icon('copy')}</span><div><strong>Kopieren:</strong> In WriteGPT auf „Kopieren“ tippen → in Goodnotes lange auf die Seite tippen → „Einsetzen“. Die Schrift hat keinen Hintergrund.</div></li>
-            <li><span class="step-num">${icon('image')}</span><div><strong>PNG:</strong> Bild speichern oder über „Teilen“ direkt an Goodnotes schicken.</div></li>
-            <li><span class="step-num">${icon('file')}</span><div><strong>PDF:</strong> Über „Teilen“ → Goodnotes als neues Dokument importieren – mit Papier-Linien.</div></li>
-            <li><span class="step-num">${icon('eraser')}</span><div><strong>Radieren:</strong> Der Goodnotes-Radierer wirkt nur auf Striche, die in Goodnotes gezeichnet wurden – nicht auf eingefügte Bilder oder PDFs. Radiere deshalb vorher hier in WriteGPT oder nutze den Weiß-Trick.
+            <li><span class="step-num">${icon('pen')}</span><div><strong>In Goodnotes öffnen:</strong> Der blaue Knopf unter „Schreiben“ speichert deine Seite als Goodnotes-Datei mit echter Tinte. In Goodnotes kannst du sie radieren und mit dem Lasso verschieben.
               <button class="btn btn-ghost btn-xs link-btn" data-act="gn-tip">So geht's ${icon('right')}</button></div></li>
+            <li><span class="step-num">${icon('more')}</span><div><strong>Kopieren, PNG und PDF</strong> findest du unter „Mehr“ – die kann Goodnotes nicht radieren. Radiere dafür vorher hier in WriteGPT.</div></li>
           </ol>
         </section>
 
@@ -240,7 +238,7 @@ export function createSettingsView(app) {
       toast('Schrift gelöscht.', 'success');
       render();
     }
-    else if (act === 'gn-tip') showGoodnotesTip();
+    else if (act === 'gn-tip') showGoodnotesGuide();
     else if (act === 'backup') {
       const d = new Date().toISOString().slice(0, 10);
       const file = new File([exportBackup()], `WriteGPT Backup ${d}.json`, { type: 'application/json' });
