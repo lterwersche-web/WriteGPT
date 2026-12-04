@@ -7,9 +7,10 @@
 import { getState, update, onStorageError, DEFAULT_PEN } from './state.js';
 import { createWriteView } from './views/write.js';
 import { createFontView } from './views/font.js';
-import { createSettingsView } from './views/settings.js';
+import { createSettingsView, APP_VERSION } from './views/settings.js';
 import { icon } from './icons.js';
 import { toast, showOnboarding } from './ui.js';
+import { feedbackEnabled, openFeedbackDialog } from './feedback.js';
 
 const TABS = [
   { id: 'schreiben', label: 'Schreiben', icon: 'pen' },
@@ -50,6 +51,16 @@ for (const tab of TABS) {
   a.innerHTML = `${icon(tab.icon)}<span>${tab.label}</span>`;
   nav.append(a);
 }
+
+// Feedback-Knopf oben rechts – nur sichtbar, wenn ein Feedback-Postfach eingerichtet ist.
+// „current“ ist der Bereich, in dem man gerade ist; so weiß man später, worauf sich das Feedback bezieht.
+const feedbackBtn = document.createElement('button');
+feedbackBtn.className = 'btn btn-ghost btn-sm feedback-btn';
+feedbackBtn.dataset.act = 'feedback';
+feedbackBtn.innerHTML = `${icon('chat')}<span>Feedback</span>`;
+feedbackBtn.hidden = !feedbackEnabled();
+feedbackBtn.onclick = () => openFeedbackDialog({ where: current, version: APP_VERSION });
+document.querySelector('.topbar-spacer').append(feedbackBtn);
 
 const main = document.querySelector('main');
 for (const v of Object.values(views)) {

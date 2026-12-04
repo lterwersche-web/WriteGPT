@@ -12,6 +12,7 @@ import { STYLES } from '../layout.js';
 import { shareOrDownload } from '../export.js';
 import { icon } from '../icons.js';
 import { toast, confirmDialog, promptDialog, showGoodnotesGuide, showOnboarding, SHORTCUTS, segmented, toggle, esc } from '../ui.js';
+import { feedbackEnabled, openFeedbackDialog } from '../feedback.js';
 
 export const APP_VERSION = '1.7.0';
 
@@ -124,6 +125,14 @@ export function createSettingsView(app) {
             <div class="row-text"><strong>Kurzanleitung</strong><span>In 3 Schritten zur Handschrift in Goodnotes</span></div>
             <button class="btn btn-sm" data-act="onboarding">${icon('info')}<span>Zeigen</span></button>
           </div>
+          ${
+            feedbackEnabled()
+              ? `<div class="row">
+            <div class="row-text"><strong>Feedback geben</strong><span>Sag, was nervt oder fehlt</span></div>
+            <button class="btn btn-sm" data-act="feedback">${icon('chat')}<span>Schreiben</span></button>
+          </div>`
+              : ''
+          }
         </section>
 
         <p class="about">WriteGPT · Version ${esc(APP_VERSION)}</p>
@@ -192,6 +201,7 @@ export function createSettingsView(app) {
     const id = btn.dataset.id;
     if (act === 'font') app.navigate('schrift');
     else if (act === 'onboarding') showOnboarding();
+    else if (act === 'feedback') openFeedbackDialog({ where: 'einstellungen', version: APP_VERSION });
     else if (act === 'measure-sample') openSampleDialog();
     else if (act === 'custom-add') {
       const text = await promptDialog({ title: 'Eigene Zeichen & Paare', message: 'Tippe ein, was dir fehlt – mit Leerzeichen getrennt. Ein einzelnes Zeichen wird ein eigenes Zeichen, 2–3 Buchstaben zusammen (z.B. tz) werden ein verbundenes Paar.', placeholder: 'z.B. ∑ ✓ tz ng', confirm: 'Hinzufügen' });

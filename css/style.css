@@ -161,6 +161,12 @@ button {
   border-radius: 8px;
 }
 
+/* Rechte Seite der Kopfzeile: hier sitzt der Feedback-Knopf (auf dem Handy ist die ganze Spalte ausgeblendet) */
+.topbar-spacer {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .tabs {
   display: flex;
   gap: 2px;
@@ -1330,6 +1336,36 @@ input[type='range']::-moz-range-thumb {
   border-radius: 12px;
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+/* Feedback-Fenster */
+.dialog.dialog-feedback {
+  width: min(440px, calc(100vw - 40px));
+}
+
+.dialog-feedback .segmented {
+  margin: 12px 0;
+}
+
+.dialog-feedback textarea {
+  display: block;
+  height: auto;
+  margin: 0;
+  padding: 10px 12px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.dialog .dialog-note {
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.dialog .dialog-error {
+  margin-top: 10px;
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 /* Kasten „Gut zu wissen“ in der Goodnotes-Anleitung */

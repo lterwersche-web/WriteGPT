@@ -25,6 +25,7 @@ const FILES = [
   './js/export.js',
   './js/goodnotes.js',
   './js/goodnotes-template.js',
+  './js/feedback.js',
   './js/editor.js',
   './js/icons.js',
   './js/ui.js',

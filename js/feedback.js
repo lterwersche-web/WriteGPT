@@ -6,6 +6,8 @@
 // Verschickt wird nie: dein Text aus „Dein Text“, deine Handschrift, ein Name oder eine Kennung.
 // ─────────────────────────────────────────────────────────────
 
+import { segmented, toast } from './ui.js';
+
 /** Adresse des Zwischendiensts. Leer = Feedback ist ausgeschaltet, alle Feedback-Knöpfe bleiben versteckt. */
 export const FEEDBACK_URL = '';
 
@@ -45,4 +47,70 @@ export async function sendFeedback({ kind, text = '', where, version }, { url = 
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Fenster „Feedback“: Art wählen (Problem / Idee / Lob), Text schreiben, senden.
+ * where = Bereich der App, aus dem es geöffnet wurde. Ergebnis: true = gesendet, false = abgebrochen.
+ */
+export function openFeedbackDialog({ where, version, kind = 'problem' }) {
+  return new Promise((resolve) => {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'dialog dialog-feedback';
+    dlg.innerHTML = `
+      <h3>Feedback</h3>
+      <div class="slot-kind"></div>
+      <textarea class="text-field" rows="5" maxlength="2000" placeholder="Was ist dir aufgefallen?" aria-label="Dein Feedback"></textarea>
+      <p class="dialog-error" role="alert" hidden>Senden hat nicht geklappt. Bist du online?</p>
+      <p class="dialog-note">Wird anonym gesendet: nur dein Text, der Bereich, die App-Version und die Geräte-Art.</p>
+      <div class="dialog-actions">
+        <button class="btn" value="cancel">Abbrechen</button>
+        <button class="btn btn-primary" value="ok" disabled>Senden</button>
+      </div>`;
+    const kinds = [
+      { value: 'problem', label: 'Problem' },
+      { value: 'idee', label: 'Idee' },
+      { value: 'lob', label: 'Lob' },
+    ];
+    dlg.querySelector('.slot-kind').append(segmented(kinds, kind, (v) => (kind = v)));
+    const input = dlg.querySelector('textarea');
+    const error = dlg.querySelector('.dialog-error');
+    const [btnCancel, btnOk] = dlg.querySelectorAll('.dialog-actions button');
+    let sending = false;
+    // „Senden“ geht erst ab 3 Zeichen – und nicht, während schon gesendet wird (sonst käme es bei Doppeltipp zweimal an)
+    const paint = () => {
+      btnOk.disabled = sending || input.value.trim().length < 3;
+      btnCancel.disabled = sending;
+    };
+    const close = (result) => {
+      dlg.close();
+      dlg.remove();
+      resolve(result);
+    };
+    input.oninput = paint;
+    btnCancel.onclick = () => close(false);
+    btnOk.onclick = async () => {
+      if (sending) return;
+      sending = true;
+      error.hidden = true;
+      paint();
+      const ok = await sendFeedback({ kind, text: input.value, where, version });
+      sending = false;
+      if (ok) {
+        close(true);
+        toast('Danke! Dein Feedback ist angekommen.', 'success');
+      } else {
+        // Fenster bleibt offen, der Text geht nicht verloren. Die Meldung steht IM Fenster – Hinweise unten am Bildschirm lägen hinter dem Fenster.
+        error.hidden = false;
+        paint();
+      }
+    };
+    dlg.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      if (!sending) close(false);
+    });
+    document.body.append(dlg);
+    dlg.showModal();
+    input.focus();
+  });
 }
