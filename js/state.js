@@ -10,7 +10,7 @@ const STORAGE_KEY = 'writegpt:v1';
 const MAX_DOCS = 40;
 
 export const DEFAULT_PEN = {
-  color: '#1c1c1e', // Tintenfarbe
+  color: '#1e1b1b', // Tintenfarbe: genau das Schwarz aus einer echten Goodnotes-Datei (abgelesen, nicht geraten)
   nib: 'fineliner', // Stift: fineliner (gleich dick) | ballpoint (Kuli) | pencil (Bleistift) | fountain (Füller)
   width: 0.5, // Stiftdicke in mm
   size: 4.5, // Schriftgröße: Grundlinie → Oberlinie in mm
@@ -92,6 +92,10 @@ function defaults() {
   };
 }
 
+// Bis 1.8.0 war das Standard-Schwarz #1c1c1e. Neben echter Goodnotes-Tinte sah man den kleinen Unterschied –
+// wer noch das alte Schwarz gespeichert hat, bekommt deshalb das neue. Eigene Farben bleiben, wie sie sind.
+const upgradePen = (pen) => (pen.color === '#1c1c1e' ? { ...pen, color: DEFAULT_PEN.color } : pen);
+
 function mergeFont(base, saved) {
   return { ...base, ...saved, sets: { ...base.sets, ...saved?.sets } };
 }
@@ -105,7 +109,7 @@ function load() {
     const s = {
       font: mergeFont(base.font, saved.font),
       fontLibrary: Array.isArray(saved.fontLibrary) ? saved.fontLibrary : [],
-      pen: { ...base.pen, ...saved.pen },
+      pen: upgradePen({ ...base.pen, ...saved.pen }),
       text: typeof saved.text === 'string' ? saved.text : '',
       edits: { ...base.edits, ...saved.edits },
       docs: Array.isArray(saved.docs) && saved.docs.length ? saved.docs : null,
@@ -299,7 +303,7 @@ export function importBackup(json) {
   const library = [...(Array.isArray(data.fontLibrary) ? data.fontLibrary : []), ...others].filter(
     (f, i, arr) => f.id !== imported.id && arr.findIndex((g) => g.id === f.id) === i,
   );
-  update({ font: imported, fontLibrary: library, pen: { ...base.pen, ...data.pen } });
+  update({ font: imported, fontLibrary: library, pen: upgradePen({ ...base.pen, ...data.pen }) });
 }
 
 export function resetFont() {

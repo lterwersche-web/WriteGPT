@@ -245,6 +245,63 @@ const clampNum = (v, a, b) => Math.min(b, Math.max(a, v));
 const statsCache = new WeakMap();
 const fixCache = new WeakMap();
 
+// ── Klein gezeichnet? → ganze Schrift auf Normalgröße hochziehen ──
+// Wer im Zeichenfeld winzig schreibt (z.B. so klein wie auf Papier), bekam auch winzigen Text – selbst bei
+// maximaler Schriftgröße. Deshalb messen wir, wie hoch deine HOHEN Buchstaben (Großbuchstaben, Ziffern, b d h k l)
+// im Schnitt sind. Liegen sie unter 80 % der Hilfslinien, wird die GANZE Schrift gleichmäßig vergrößert –
+// um deine Grundlinie herum, damit nichts nach oben oder unten rutscht.
+// Normal groß gezeichnete Schriften bleiben exakt, wie sie sind.
+const SMALL_BELOW = 0.8; // so hoch sollen hohe Buchstaben mindestens sein (1 = Grundlinie → Oberlinie)
+// shortcut: Deckel gegen Unsinn (z.B. statt Buchstaben nur Pünktchen gezeichnet). Bei 12-facher Vergrößerung sind
+// die Linien schon sichtbar eckig – wer so klein gezeichnet hat, sollte besser größer neu zeichnen.
+const MAX_ZOOM = 12;
+const zoomCache = new WeakMap();
+
+/** Wie stark muss diese Schrift vergrößert werden (k), und um welche Höhe herum (base = deine Grundlinie)? */
+function fontZoom(font) {
+  const cached = zoomCache.get(font.glyphs);
+  if (cached && cached.variants === font.variants) return cached;
+  const heights = [];
+  const bottoms = [];
+  for (const [ch, list] of Object.entries(font.glyphs)) {
+    if (CATEGORY[ch] !== 'cap' && CATEGORY[ch] !== 'asc') continue;
+    for (const v of list.slice(0, font.variants)) {
+      if (!v?.strokes?.length) continue;
+      let top = Infinity, bottom = -Infinity;
+      for (const s of v.strokes) {
+        for (let i = 1; i < s.length; i += 2) { top = Math.min(top, s[i]); bottom = Math.max(bottom, s[i]); }
+      }
+      heights.push(bottom - top);
+      bottoms.push(bottom);
+    }
+  }
+  const h = median(heights); // null bei weniger als 3 hohen Buchstaben → nichts ändern
+  const zoom = {
+    variants: font.variants,
+    k: h > 0 ? clampNum(SMALL_BELOW / h, 1, MAX_ZOOM) : 1,
+    base: median(bottoms) ?? 0,
+    done: new WeakMap(), // schon vergrößerte Varianten – damit nicht bei jedem Buchstaben neu gerechnet wird
+  };
+  zoomCache.set(font.glyphs, zoom);
+  return zoom;
+}
+
+/**
+ * Gibt die Variante in Normalgröße zurück – dieselbe, wenn die Schrift groß genug gezeichnet wurde.
+ * Die gespeicherte Zeichnung bleibt unverändert (es entsteht eine Kopie).
+ */
+export function normVariant(font, variant) {
+  const zoom = fontZoom(font);
+  if (zoom.k === 1 || !variant?.strokes) return variant;
+  let out = zoom.done.get(variant);
+  if (!out) {
+    const { k, base } = zoom;
+    out = { ...variant, strokes: variant.strokes.map((s) => s.map((v, i) => (i % 2 ? base + (v - base) * k : v * k))) };
+    zoom.done.set(variant, out);
+  }
+  return out;
+}
+
 /** Dein typischer Stil: Wie groß sind deine Buchstaben im Schnitt, wo ist deine Grundlinie? */
 function fontStats(font) {
   const cached = statsCache.get(font.glyphs);
@@ -256,7 +313,8 @@ function fontStats(font) {
     const cat = CATEGORY[ch];
     if (!cat) continue;
     for (const v of list.slice(0, font.variants)) {
-      const b = v?.strokes?.length && bodyBox(v.strokes);
+      // in Normalgröße messen – sonst hält isMark die Striche einer winzigen Schrift für Pünktchen
+      const b = v?.strokes?.length && bodyBox(normVariant(font, v).strokes);
       if (!b) continue;
       if (heights[cat]) heights[cat].push(b.height);
       if (cat === 'desc') continue;
@@ -288,11 +346,12 @@ export function fixVariant(font, ch, variant) {
   const hit = cache.get(variant);
   if (hit) return hit;
 
-  const strokes = removeStrays(variant.strokes);
+  const src = normVariant(font, variant); // erst auf Normalgröße, dann angleichen
+  const strokes = removeStrays(src.strokes);
   // Buchstaben-Paare werden nur auf die Grundlinie gerückt (keine Größen-Angleichung); mit Unterlänge gar nicht
   const cat = CATEGORY[ch] ?? (isPair(ch) && !/[gpqyj]/.test(ch) ? 'base' : undefined);
   const b = cat && bodyBox(strokes);
-  let result = strokes === variant.strokes ? variant : { strokes };
+  let result = strokes === src.strokes ? src : { strokes };
 
   if (b) {
     const ref = stats.height[cat];

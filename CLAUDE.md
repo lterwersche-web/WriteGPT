@@ -10,7 +10,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - Reines HTML, CSS und JavaScript (ES-Module). **Kein Framework, kein Build-Schritt, keine Abhängigkeiten.**
 - Daten liegen im Browser (`localStorage`, Schlüssel `writegpt:v1`), Service Worker (`sw.js`) für Offline.
 - Lokal starten: `npm start` → http://localhost:8080 (braucht Node.js)
-- Tests: `npm test` (Node-Testrunner, aktuell 187 Tests in `tests/`)
+- Tests: `npm test` (Node-Testrunner, aktuell 198 Tests in `tests/`)
 - Hosting: GitHub Pages (Settings → Pages → Zweig `claude/bold-faraday-15484t`, Ordner `/ (root)`). `.nojekyll` nicht löschen.
 - Code liegt auf GitHub: `lterwersche-web/WriteGPT`, Zweig `claude/bold-faraday-15484t` (Remote `origin`).
 
@@ -20,7 +20,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 | `js/main.js` | Start, Navigation (#schreiben, #schrift, #einstellungen), Kurzanleitung |
 | `js/state.js` | Zustand + Speichern: aktive Schrift, `fontLibrary`, `docs` (Meine Texte), `pen`, `edits`, `ui`, Backup |
 | `js/charsets.js` | Zeichen-Sets, Schritte (a, a, a, b …), Ersatzzeichen (FALLBACKS) |
-| `js/glyphs.js` | Einheiten/Box, `simplify` (RDP), `glyphMetrics`, `resolveChar`, **Auto-Fix** `fixVariant` |
+| `js/glyphs.js` | Einheiten/Box, `simplify` (RDP), `glyphMetrics`, `resolveChar`, **Auto-Fix** `fixVariant`, `normVariant` (klein gezeichnete Schrift hochziehen) |
 | `js/editor.js` | Zeichenfeld (Pointer Events, Handballen-/Abpraller-Filter) |
 | `js/markdown.js` | ChatGPT-Markdown/LaTeX → Blöcke mit Runs `{text, bold, mark, ul, sup, sub}` (`<u>…</u>` = unterstrichen) |
 | `js/variation.js` | Jeder Buchstabe etwas anders: `deformGlyph` (Form pro Vorkommen), `smoothNoise` (weiches Rauschen für Drift) |
@@ -82,7 +82,7 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
   was gebaut wird. Einträge erst nach dem Umsetzen schließen, mit kurzem Vermerk.
 - Der Schlüssel fürs Postfach liegt NUR beim Zwischendienst (Cloudflare-Secret `GITHUB_TOKEN`). Nie ins Projekt, nie in den Chat.
 
-## Stand (Version 1.8.0)
+## Stand (Version 1.8.1)
 - Schrift einrichten (Druck/halb verbunden/Schreibschrift, 1–5 Varianten, optionale Zeichen),
   Schritt-für-Schritt-Zeichnen (bewusst OHNE Vorlage – Abpausen macht die Schrift generisch), mehrere Schriften.
 - Schreiben: Live-Vorschau, Meine Texte, Radierer (Lücke/Zusammenrücken), Wort-Menü,
@@ -135,6 +135,15 @@ Schwerpunkt: Notizen, Lernzettel und Karteikarten in der eigenen Schrift.
 - Konzept und Bauplan dazu: `docs/superpowers/specs/2026-11-30-echte-handschrift-design.md`, `docs/superpowers/plans/2026-11-30-echte-handschrift.md`;
   Paare & Schriftprobe: `docs/superpowers/specs/2026-11-30-paare-und-schriftprobe-design.md` (+ gleichnamiger Plan).
 - Offen: Variation/Unruhe sind nur an Test-Schriften abgestimmt (nicht an der echten Schrift des Besitzers).
+- **Klein gezeichnete Schrift** (ab 1.8.1, `normVariant`/`fontZoom` in `glyphs.js`): Sind die hohen Buchstaben (Großbuchstaben, Ziffern,
+  b d h k l) im Schnitt (Median, mind. 3 Stück) niedriger als 80 % der Hilfslinien (`SMALL_BELOW`), wird die GANZE Schrift gleichmäßig
+  vergrößert – um die gezeichnete Grundlinie herum, höchstens 12-fach (`MAX_ZOOM`). Ab 80 % passiert nichts (bestehende Schriften bleiben
+  gleich). Das läuft VOR dem Auto-Fix (sonst hält `isMark` winzige Striche für Pünktchen) und auch bei ausgeschaltetem Auto-Fix.
+  Grenze: Winzig Gezeichnetes ist gröber aufgenommen (`simplify` rechnet in Feld-Einheiten) – vergrößert wirken die Linien eckiger.
+  Nur an der Test-Schrift geprüft, nicht an echter winziger Handschrift.
+- **Schwarz = echte Goodnotes-Tinte** (ab 1.8.1): `#1e1b1b` (30/27/27), abgelesen aus dem Strich in der Beispiel-Datei des Besitzers
+  (vorher `#1c1c1e`; `upgradePen` in `state.js` stellt gespeichertes altes Schwarz um). Blau/Rot/Grün sind NICHT an Goodnotes ausgemessen
+  (dafür fehlt eine Datei mit diesen Stiftfarben) – nicht raten.
 - **Vorschau-Umschalter** (Knopf über der Vorschau, `ui.previewZoom`): „Ganze Seite“ ↔ „Groß“ (volle Breite, scrollen).
   Wird ausgeblendet, wenn beides gleich aussähe (z.B. Handy).
 - **Zeichen:** optionale Sets Mathe, Sonderzeichen, Klammern & Striche (`[]{}|\_~`), Pfeile. Dazu **eigene Zeichen**

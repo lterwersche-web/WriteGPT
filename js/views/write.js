@@ -24,7 +24,7 @@ import { APP_VERSION } from './settings.js';
 const percentOrClean = (v) => (v < 0.05 ? 'sauber' : `${Math.round(v * 100)} %`);
 
 const INK_COLORS = [
-  { value: '#1c1c1e', label: 'Schwarz' },
+  { value: '#1e1b1b', label: 'Schwarz' }, // = Schwarz der echten Goodnotes-Tinte (siehe DEFAULT_PEN in state.js)
   { value: '#1f4fbf', label: 'Blau' },
   { value: '#c62f2f', label: 'Rot' },
   { value: '#1f7a4a', label: 'Grün' },
@@ -646,7 +646,7 @@ export function createWriteView(app) {
       label.title = 'Eigene Farbe';
       label.innerHTML = `${icon('plus')}<input type="color" aria-label="Eigene Farbe">`;
       const input = label.querySelector('input');
-      input.value = current || '#1c1c1e';
+      input.value = current || INK_COLORS[0].value;
       input.oninput = () => pick(input.value);
       row.append(label);
     }

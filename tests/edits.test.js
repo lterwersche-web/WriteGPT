@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { textKey, remapEdits, hasEdits } from '../js/edits.js';
 import { layoutDocument } from '../js/layout.js';
 import { parseChatText } from '../js/markdown.js';
-import { fixVariant } from '../js/glyphs.js';
+import { fixVariant, normVariant } from '../js/glyphs.js';
 import { fakeFont, fakeGlyph, PEN } from './helpers.js';
 
 const visible = (l) => l.pages.flatMap((p) => p.glyphs).filter((g) => !g.erased);
@@ -97,4 +97,67 @@ test('Auto-Fix: verirrter Mini-Strich weit weg wird entfernt, i-Punkt bleibt', (
   const i = { strokes: [[0.5, 0, 0.5, -0.5], [0.5, -0.75, 0.51, -0.75], [2.3, 0.6, 2.31, 0.6]] };
   const fixed = fixVariant(font, 'i', i);
   assert.equal(fixed.strokes.length, 2);
+});
+
+// ── Klein gezeichnete Schrift ──
+// Wer im Zeichenfeld winzig schreibt, bekam winzigen Text – selbst bei maximaler Schriftgröße.
+// "shrunk" baut so eine Schrift: alle Zeichnungen um den Faktor k kleiner (dy = wie weit neben der Grundlinie).
+const shrunk = (font, k, dy = 0) => ({
+  ...font,
+  glyphs: Object.fromEntries(Object.entries(font.glyphs).map(([ch, list]) => [
+    ch,
+    list.map((v) => ({ strokes: v.strokes.map((s) => s.map((n, i) => (i % 2 ? n * k + dy : n * k))) })),
+  ])),
+});
+const ysOf = (variant) => variant.strokes.flatMap((s) => s.filter((_, i) => i % 2));
+const inkOf = (l) => l.pages.flatMap((p) => p.strokes).flatMap((s) => [...s.pts]);
+const sameInk = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 1e-6);
+
+test('Klein gezeichnet: hohe Buchstaben werden auf 80 % der Hilfslinien hochgezogen', () => {
+  const tiny = shrunk(fakeFont(), 0.2);
+  const ys = ysOf(normVariant(tiny, tiny.glyphs.H[0]));
+  assert.ok(Math.abs(Math.max(...ys) - Math.min(...ys) - 0.8) < 1e-9, `Höhe ${Math.max(...ys) - Math.min(...ys)}`);
+});
+
+test('Klein gezeichnet: die gespeicherte Zeichnung bleibt unverändert', () => {
+  const tiny = shrunk(fakeFont(), 0.2);
+  const before = JSON.stringify(tiny.glyphs.H[0]);
+  normVariant(tiny, tiny.glyphs.H[0]);
+  assert.equal(JSON.stringify(tiny.glyphs.H[0]), before);
+});
+
+test('Normal groß gezeichnet (ab 80 %): es wird nichts angefasst', () => {
+  for (const k of [1, 0.8]) {
+    const font = shrunk(fakeFont(), k);
+    assert.equal(normVariant(font, font.glyphs.H[0]), font.glyphs.H[0], `Faktor ${k}`);
+  }
+});
+
+test('Klein gezeichnet: die Grundlinie bleibt dort, wo sie gezeichnet wurde', () => {
+  const tiny = shrunk(fakeFont(), 0.2, -0.1); // alles winzig UND 0,1 über der Linie
+  assert.ok(Math.abs(Math.max(...ysOf(normVariant(tiny, tiny.glyphs.H[0]))) + 0.1) < 1e-9);
+});
+
+test('Zu wenige hohe Buchstaben gezeichnet (weniger als 3): lieber nichts ändern', () => {
+  const tiny = shrunk(fakeFont({ variants: 1 }), 0.2);
+  const few = { ...tiny, glyphs: { a: tiny.glyphs.a, H: tiny.glyphs.H, b: tiny.glyphs.b } };
+  assert.equal(normVariant(few, few.glyphs.H[0]), few.glyphs.H[0]);
+});
+
+test('Klein gezeichnete Schrift ergibt denselben Text wie dieselbe Schrift in normal groß – mit und ohne Auto-Fix', () => {
+  const blocks = parseChatText('Hallo Welt, gut gemacht! 12 Tage.');
+  for (const autoFix of [true, false]) {
+    const tiny = layoutDocument(blocks, { ...shrunk(fakeFont(), 0.2), autoFix }, PEN);
+    const normal = layoutDocument(blocks, { ...shrunk(fakeFont(), 0.8), autoFix }, PEN);
+    assert.ok(inkOf(tiny).length > 100);
+    assert.ok(sameInk(inkOf(tiny), inkOf(normal)), `Auto-Fix ${autoFix}`);
+  }
+});
+
+test('Klein gezeichnet: Auto-Fix erkennt Ausreißer trotzdem (schwebendes „a“ landet auf der Grundlinie)', () => {
+  const tiny = shrunk(fakeFont(), 0.2);
+  // ein „a“, das in der winzigen Schrift deutlich über der Linie schwebt
+  const floating = { strokes: tiny.glyphs.a[0].strokes.map((s) => s.map((v, i) => (i % 2 ? v - 0.05 : v))) };
+  const maxY = Math.max(...ysOf(fixVariant(tiny, 'a', floating)));
+  assert.ok(Math.abs(maxY) < 0.02, `Unterkante bei ${maxY}`);
 });

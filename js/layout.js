@@ -12,7 +12,7 @@
 // Alles in Millimetern (mm) – so passt es 1:1 auf A4 & Co.
 
 import { hash, rng, rangeFn } from './random.js';
-import { glyphMetrics, getVariants, resolveChar, fixVariant } from './glyphs.js';
+import { glyphMetrics, getVariants, resolveChar, fixVariant, normVariant } from './glyphs.js';
 import { isLetter, activePairs } from './charsets.js';
 import { deformGlyph, smoothNoise, softLimit } from './variation.js';
 
@@ -313,7 +313,8 @@ export function layoutDocument(blocks, font, pen, { continuous = false, edits = 
         }
         lastVariant.set(piece.ch, vi);
         const raw = variants[vi];
-        const fixed = autoFix ? fixVariant(font, piece.ch, raw) : raw;
+        // normVariant: klein gezeichnete Schrift auf Normalgröße (steckt in fixVariant schon drin)
+        const fixed = autoFix ? fixVariant(font, piece.ch, raw) : normVariant(font, raw);
         const g = glyphMetrics(fixed);
         // Form verändern – mit eigenem Zufall, damit die Varianten-Wahl oben davon unberührt bleibt
         const def = deformGlyph(g.strokes, rangeFn(rng(hash(seed, c.idx, pi, reroll[c.idx] ?? 0, 0x5e))), vari);

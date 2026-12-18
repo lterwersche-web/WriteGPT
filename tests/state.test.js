@@ -83,3 +83,27 @@ test('„Hat\'s geklappt?“: bei einem neuen Zustand ist noch keine Version als
   const fresh = await import('../js/state.js?neu2');
   assert.equal(fresh.getState().ui.gnOkVersion, '');
 });
+
+// ── Schwarz wie in Goodnotes ──
+// Bis 1.8.0 war das Standard-Schwarz #1c1c1e. Die echte Goodnotes-Tinte ist #1e1b1b – nebeneinander sah man den Unterschied.
+test('Schwarz: ein gespeichertes altes Schwarz wird beim Start zum Goodnotes-Schwarz', async () => {
+  store.clear();
+  store.set('writegpt:v1', JSON.stringify({ pen: { color: '#1c1c1e', size: 6 } }));
+  const old = await import('../js/state.js?schwarz');
+  assert.equal(old.getState().pen.color, '#1e1b1b');
+  assert.equal(old.getState().pen.size, 6, 'der Rest vom Stift bleibt');
+});
+
+test('Schwarz: eine selbst gewählte Farbe bleibt beim Start unangetastet', async () => {
+  store.clear();
+  store.set('writegpt:v1', JSON.stringify({ pen: { color: '#1f4fbf' } }));
+  const blue = await import('../js/state.js?blau');
+  assert.equal(blue.getState().pen.color, '#1f4fbf');
+});
+
+test('Schwarz: auch aus einem alten Backup kommt das Goodnotes-Schwarz', async () => {
+  store.clear();
+  const fresh = await import('../js/state.js?backup-schwarz');
+  fresh.importBackup(JSON.stringify({ app: 'WriteGPT', font: { glyphs: {} }, pen: { color: '#1c1c1e' } }));
+  assert.equal(fresh.getState().pen.color, '#1e1b1b');
+});

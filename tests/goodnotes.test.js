@@ -7,6 +7,7 @@ import { TEMPLATE_IDS } from '../js/goodnotes-template.js';
 import { layoutDocument } from '../js/layout.js';
 import { parseChatText } from '../js/markdown.js';
 import { fakeFont, PEN } from './helpers.js';
+import { DEFAULT_PEN } from '../js/state.js';
 
 const hex = (bytes) => Buffer.from(bytes).toString('hex');
 const unhex = (s) => new Uint8Array(Buffer.from(s, 'hex'));
@@ -174,4 +175,14 @@ test('goodnotesFile: eigene Geräte-Kennung pro Datei – die aus der Vorlage ko
     return actor.toString('hex');
   };
   assert.notEqual(actorOf(goodnotesFile(layout.pages[0], pen)), actorOf(goodnotesFile(layout.pages[0], pen)));
+});
+
+test('goodnotesFile: das Standard-Schwarz der App ist Byte für Byte die Tinte aus der echten Goodnotes-Datei', () => {
+  // Farbe des ersten echten Strichs (siehe „strokeRecords“-Test oben): Rot, Grün, Blau, Deckkraft als Kommazahlen
+  const realInk = '22140df1f0f03d15d9d8d83d1dd9d8d83d250000803f';
+  const pen = { ...PEN, color: DEFAULT_PEN.color, format: 'GN', sideMargin: 3, lineHeight: (25 * 25.4) / 72 };
+  const layout = layoutDocument(parseChatText('Hallo'), fakeFont({ variants: 1 }), pen);
+  const files = unzip(goodnotesFile(layout.pages[0], pen));
+  const notes = hex(files[Object.keys(files).find((n) => n.startsWith('notes/'))]);
+  assert.ok(notes.includes(realInk), `Standard-Farbe ${DEFAULT_PEN.color} ergibt eine andere Tinte als in Goodnotes`);
 });
